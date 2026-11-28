@@ -493,12 +493,12 @@ language sql security definer set search_path = public as $$
                         b_read_at = case when user_b = auth.uid() then now() else b_read_at end
   where id = did and auth.uid() in (user_a, user_b) $$;
 
--- (e) optional recovery email (empty text clears it)
+-- (e) optional recovery email (empty text clears it). Gmail only: name@gmail.com or name@googlemail.com.
 create function public.set_recovery_email(e text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   e := nullif(lower(trim(coalesce(e, ''))), '');
-  if e is not null and e !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'that does not look like an email'; end if;
+  if e is not null and e !~ '^[^@\s]+@(gmail|googlemail)\.com$' then raise exception 'use a gmail address (name@gmail.com), or leave it empty'; end if;
   insert into public.profiles_private (id, recovery_email) values (auth.uid(), e)
   on conflict (id) do update set recovery_email = excluded.recovery_email;
 end $$;

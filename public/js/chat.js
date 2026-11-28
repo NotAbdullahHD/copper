@@ -157,7 +157,7 @@ function showAuth(target=chb,done){
     const show=el('label','pf-show');const cb=el('input');cb.type='checkbox';cb.onchange=()=>pw.type=cb.checked?'text':'password';show.append(cb,' show password');
     const err=el('p','pf-err'),go=el('button','mg-btn pri',up?'create account':'sign in');go.type='submit';
     f.append(row('username',un,up?'3-20 letters, numbers or _ · cannot be changed later':null),
-      ...(up?[row('email (optional)',em,'only used to recover your password. never shown to anyone')]:[]),
+      ...(up?[row('email (optional)',em,'gmail only · used to recover your password. never shown to anyone')]:[]),
       row('password',pw),show,err,go);
     f.onsubmit=async e=>{e.preventDefault();err.textContent='';
       const u=un.value.trim().toLowerCase(),p=pw.value,m=em.value.trim();
@@ -165,7 +165,7 @@ function showAuth(target=chb,done){
       if(up&&RESERVED.includes(u))return err.textContent='that username is reserved';
       if(up&&p.length<8)return err.textContent='password: at least 8 characters';
       if(!p)return err.textContent='enter your password';
-      if(up&&m&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m))return err.textContent="that email doesn't look right (or leave it empty)";
+      if(up&&m&&ChatAPI.emailProblem(m))return err.textContent=ChatAPI.emailProblem(m);
       go.disabled=true;go.textContent='one sec…';
       try{me=up?await ChatAPI.signUp({username:u,password:p,email:m}):await ChatAPI.signIn({username:u,password:p});
         if(!me)throw new Error('could not load your account, try again');
@@ -276,7 +276,7 @@ function drawAccountPanel(box){
   /* sign-in details */
   const em=el('input');em.type='email';em.placeholder='you@example.com';em.autocomplete='email';
   ChatAPI.myRecoveryEmail().then(e=>em.value=e).catch(()=>{});
-  const saveEm=el('button','mg-btn','save');saveEm.type='button';saveEm.onclick=async()=>{try{await ChatAPI.setRecoveryEmail(em.value.trim());toast('email saved')}catch(x){toast(x.message,3000)}};
+  const saveEm=el('button','mg-btn','save');saveEm.type='button';saveEm.onclick=async()=>{const prob=ChatAPI.emailProblem(em.value);if(prob)return toast(prob,3000);try{await ChatAPI.setRecoveryEmail(em.value.trim());toast('email saved')}catch(x){toast(x.message,3000)}};
   const emC=el('div','ac-btns');emC.append(em,saveEm);
   const op=el('input');op.type='password';op.placeholder='current password';op.autocomplete='current-password';
   const np=el('input');np.type='password';np.placeholder='new password (8+ characters)';np.autocomplete='new-password';
@@ -294,7 +294,7 @@ function drawAccountPanel(box){
     ...(accWelcome?[el('p','hint ac-welcome','Welcome to Copper chat! Make it yours. Everything here is optional and you can change it any time.')]:[]),
     pvBox,form,
     el('h4','ac-h','sign-in details'),
-    row('recovery email','Only you can see it. Used to get back in if you forget your password.',emC),
+    row('recovery email','Gmail only. Only you can see it. Used to get back in if you forget your password.',emC),
     row('password','Change it any time.',pwC),
     row('session','Deleting removes your account, messages, friends, DMs and pictures for good.',acts));
 }

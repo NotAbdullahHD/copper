@@ -10,6 +10,10 @@ const configured=!!(cfg.url&&cfg.key&&window.supabase);
 const sb=configured?window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null;
 const synth=u=>String(u||'').trim().toLowerCase()+'@'+DOMAIN;
 let uid=null;
+// The recovery email is gmail-only: a burner address there is useless for getting back in, and it is the only
+// place a real address is ever stored. googlemail.com is the same mailbox as gmail.com in some countries.
+const GMAIL=/^[^@\s]+@(gmail|googlemail)\.com$/i;
+const emailProblem=raw=>{const e=String(raw||'').trim();return !e||GMAIL.test(e)?'':'use a gmail address (name@gmail.com), or leave it empty'};
 
 const fail=e=>{
   const m=String((e&&e.message)||e||'');
@@ -37,6 +41,7 @@ const clean=r=>{ // reactions come back as a list of {user_id,emoji} (only the a
 
 window.ChatAPI={
   configured,
+  emailProblem,
   /* ----- accounts ----- */
   async start(){ // -> profile of the signed-in person, or null (show the sign-in page)
     const {data:{session}}=await sb.auth.getSession();
@@ -47,8 +52,9 @@ window.ChatAPI={
     return p;
   },
   async signUp({username,password,email}){
-    const u=String(username||'').trim().toLowerCase();
-    const r=await sb.auth.signUp({email:synth(u),password,options:{data:{username:u,recovery_email:(email||'').trim()}}});
+    const u=String(username||'').trim().toLowerCase(),em=String(email||'').trim();
+    const prob=emailProblem(em);if(prob)throw new Error(prob);
+    const r=await sb.auth.signUp({email:synth(u),password,options:{data:{username:u,recovery_email:em}}});
     if(r.error)fail(r.error);
     if(!r.data.session)throw new Error('chat sign-ups are not ready yet (the owner must turn off "Confirm email" in Supabase)');
     return this.start();
@@ -66,7 +72,7 @@ window.ChatAPI={
     const u=await sb.auth.updateUser({password:newPw});if(u.error)fail(u.error);
   },
   async myRecoveryEmail(){const d=await ok(sb.from('profiles_private').select('recovery_email').eq('id',uid).maybeSingle());return d&&d.recovery_email||''},
-  async setRecoveryEmail(e){await ok(sb.rpc('set_recovery_email',{e:e||''}))},
+  async setRecoveryEmail(e){const v=String(e||'').trim();const prob=emailProblem(v);if(prob)throw new Error(prob);await ok(sb.rpc('set_recovery_email',{e:v}))},
   async myBan(){const d=await ok(sb.from('bans').select('until,reason').eq('user_id',uid).maybeSingle());
     return d&&(!d.until||new Date(d.until)>new Date())?d:null},
   async deleteMe(){

@@ -10,6 +10,7 @@ const ALLOWED = [
   'https://copper.gghh.workers.dev',   // the main site
   'https://copper-p08m.onrender.com',  // render mirror
   'https://copperion.pages.dev',      // cloudflare pages mirror
+  'https://copper.freesrv.com',       // freesrv mirror (no deep-link fallback)
   'https://copper.netlify.app',        // netlify mirror
   'https://copper.vercel.app',         // vercel mirror
   'https://copper-start.surge.sh',     // surge mirror (npm run deploy:surge)

@@ -74,6 +74,7 @@ Friends page is the top item in the left list. DMs only work between friends (an
 
 ## Passwords
 - Logged-in people can change their password in chat → ⚙.
+- The optional recovery email is **gmail only** (`name@gmail.com`, or `googlemail.com`, same inbox). The check lives in `public/js/chat-api.js` and in `set_recovery_email()`, so it cannot be skipped by calling the API directly. If the project was set up before this rule, run `supabase/gmail-only-recovery-email.sql` once; addresses saved earlier stay until that person edits them.
 - The optional recovery email is **stored but not used yet**: Supabase sends mail to the hidden login address, so automatic reset needs custom email sending (SMTP + a domain) and a small function. Until then, if someone forgets, reset it for them in SQL Editor:
   ```sql
   update auth.users set encrypted_password = crypt('a-new-temporary-password', gen_salt('bf'))

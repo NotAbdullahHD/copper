@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Hook Swing</title>
+<style>
+html,body{margin:0;height:100%;background:#120d2b;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;width:100%;height:100%}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+/* Hook Swing: an original rope-swinging game for Copper. Hold to hook the nearest anchor, release to let go. Land on the green platform. */
+(()=>{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W,H,dpr,S,ox,oy;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;S=Math.min(H/600,W/700);ox=(W-700*S)/2*0;oy=(H-600*S)/2}
+addEventListener('resize',resize);resize();
+
+const G=1500,FLOOR=600,BODY=28,RANGE=345,LMIN=95,REEL=55;
+let best=1;try{best=+localStorage.getItem('hs_best')||1}catch{}
+let audio=null;
+function beep(f,d,t='sine',v=.04,f2){try{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type=t;o.frequency.value=f;if(f2)o.frequency.exponentialRampToValueAtTime(f2,audio.currentTime+d);g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch{}}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* levels: anchors on a ceiling, a start platform, a finish platform, and (later) pillars to swing under */
+function genLevel(n){
+  const r=mulberry(n*7919+13),anchors=[],pillars=[];
+  let x=215;const count=5+Math.min(n,12),spread=Math.min(1,(n-1)/10);
+  for(let i=0;i<count;i++){
+    if(i>0)x+=150+spread*50+r()*45+(i%3===0?spread*20:0);
+    anchors.push({x,y:i===0?150+r()*50:105+r()*105});   // the first ring must be reachable from the start ledge
+  }
+  if(n>=4)for(let i=1;i<anchors.length-1;i++)if((i+n)%3===0){const a=anchors[i],b=anchors[i+1];pillars.push({x:(a.x+b.x)/2-14,w:28,h:210+r()*60})}
+  const end=x+165;
+  return{n,anchors,pillars,start:{x0:-400,x1:56,y:430},finish:{x0:end,x1:end+520,y:430},end};
+}
+
+/* state */
+let lv,p,hold=false,mode='ready',hook=null,rope=0,cam=0,trail=[],t=0,attempts=1,msg='',msgT=0,flash=0,after=0,level=1,shake=0,deadAt=0;
+function load(n,keepAttempts){level=n;lv=genLevel(n);if(!keepAttempts)attempts=1;respawn()}
+function respawn(){p={x:38,y:lv.start.y-BODY,vx:0,vy:0,stand:true};hook=null;trail=[];cam=-120;after=0;if(mode!=='ready')mode='play'}
+function candidate(){ // the anchor you would hook right now: close, above you and not behind you
+  let bestA=null,bd=1e9;
+  for(const a of lv.anchors){const dx=a.x-p.x,dy=a.y-p.y,d=Math.hypot(dx,dy);if(a.y<p.y-45&&dx>-70&&d<=RANGE&&d<bd){bd=d;bestA=a}}
+  return bestA;
+}
+function tryHook(){
+  if(hook||mode!=='play')return;const a=candidate();if(!a)return;
+  hook=a;rope=Math.max(LMIN,Math.min(RANGE,Math.hypot(a.x-p.x,a.y-p.y)));p.stand=false;beep(520,.08,'triangle',.04,820);
+}
+function release(){if(hook){hook=null;beep(300,.1,'sine',.03,200)}}
+function die(why){if(mode!=='play')return;mode='dead';deadAt=performance.now();msg=why;shake=10;beep(170,.4,'sawtooth',.05,60)}
+
+function step(dt){
+  t+=dt;
+  if(mode==='play'){
+    if(hold&&!hook)tryHook();
+    if(!hold&&hook)release();
+    if(p.stand){/* resting on the start platform */}
+    else{
+      p.vy+=G*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+      if(hook){
+        const old=rope;rope=Math.max(LMIN,rope-REEL*dt);
+        let dx=p.x-hook.x,dy=p.y-hook.y,d=Math.hypot(dx,dy)||1;
+        if(d>rope){const nx=dx/d,ny=dy/d;p.x=hook.x+nx*rope;p.y=hook.y+ny*rope;const vr=p.vx*nx+p.vy*ny;if(vr>0){p.vx-=vr*nx;p.vy-=vr*ny}}
+        const k=old/rope;if(k>1){p.vx*=k;p.vy*=k}
+        const sp=Math.hypot(p.vx,p.vy);if(sp>980){p.vx*=980/sp;p.vy*=980/sp}
+      }
+      /* landing */
+      for(const pl of [lv.start,lv.finish]){
+        if(!hook&&p.vy>=0&&p.y+BODY>=pl.y&&p.y+BODY-p.vy*dt<=pl.y+8&&p.x>=pl.x0&&p.x<=pl.x1){
+          p.y=pl.y-BODY;p.vy=0;p.vx=0;p.stand=true;hook=null;
+          if(pl===lv.finish){mode='win';after=performance.now();flash=1;beep(660,.12,'triangle',.05);setTimeout(()=>beep(880,.12,'triangle',.05),110);setTimeout(()=>beep(1180,.2,'triangle',.05),220);
+            if(level+1>best){best=level+1;try{localStorage.setItem('hs_best',best)}catch{}}}
+        }
+      }
+      for(const q of lv.pillars){if(p.x+10>q.x&&p.x-10<q.x+q.w&&p.y-20<q.h)die('hit a pillar')}
+      if(p.y+BODY>FLOOR)die('into the lava');
+    }
+    trail.push({x:p.x,y:p.y});if(trail.length>14)trail.shift();
+  }else if(mode==='dead'){if(performance.now()-deadAt>800){attempts++;mode='play';respawn()}}
+  else if(mode==='win'){if(performance.now()-after>1300){mode='play';load(level+1)}}
+  const target=p.x-250;cam+=(target-cam)*Math.min(1,dt*6);
+}
+
+/* input */
+function down(){if(!audio)beep(1,.01,'sine',0);if(mode==='ready'){mode='play';t=0;msgT=performance.now()}hold=true}
+function up(){hold=false}
+addEventListener('keydown',e=>{if(e.repeat)return;if([' ','ArrowUp','w','W','Enter'].includes(e.key)){e.preventDefault();down()}});
+addEventListener('keyup',e=>{if([' ','ArrowUp','w','W','Enter'].includes(e.key))up()});
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);down()});
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+
+/* drawing */
+const X=x=>(x-cam)*S,Y=y=>y*S+oy;
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+const font=(w,s)=>w+' '+s+'px ui-monospace,Menlo,Consolas,monospace';
+function drawBack(){
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1a1245');g.addColorStop(.55,'#4a2a7a');g.addColorStop(1,'#ff9566');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,226,170,.9)';ctx.beginPath();ctx.arc(W*.78,Y(150),38*S,0,7);ctx.fill();
+  for(let i=0;i<3;i++){ // hills, parallax
+    const f=.12+i*.1,c=['#2a1b55','#3a2468','#4c2f7e'][i],base=Y(470+i*28);ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,H);
+    for(let px=0;px<=W+20;px+=20){const wx=px/S+cam*f;ctx.lineTo(px,base-Math.sin(wx*.006+i*2)*40*S-Math.sin(wx*.017+i)*16*S-i*30*S)}
+    ctx.lineTo(W,H);ctx.fill()}
+  ctx.fillStyle='rgba(255,255,255,.1)';for(let i=0;i<7;i++){const wx=((i*430-cam*.3)%3100+3100)%3100-300;ctx.beginPath();ctx.ellipse(wx*S*.5+i*20,Y(80+(i*53)%110),70*S,16*S,0,0,7);ctx.fill()}
+}
+function drawLava(){
+  const y=Y(FLOOR-14);const g=ctx.createLinearGradient(0,y,0,H);g.addColorStop(0,'#ff6a2e');g.addColorStop(1,'#8a1c0c');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,H);
+  for(let px=0;px<=W+10;px+=10){ctx.lineTo(px,y+Math.sin((px/S+cam)*.03+t*3)*5*S)}ctx.lineTo(W,H);ctx.fill();
+  ctx.fillStyle='#ff6a2e';ctx.fillRect(0,Math.max(H,y+60*S),W,Math.max(0,H));
+}
+function drawPlat(pl,fin){
+  const x=X(pl.x0),w=(pl.x1-pl.x0)*S,y=Y(pl.y);
+  ctx.fillStyle=fin?'#2f8f6a':'#3a3262';rr(x,y,w,200*S,10*S);ctx.fill();ctx.fillStyle=fin?'#58d9a4':'#6b5fb0';rr(x,y,w,14*S,7*S);ctx.fill();
+  if(fin){const fx=X(pl.x0+120);ctx.fillStyle='#e8e2f5';ctx.fillRect(fx,y-90*S,4*S,90*S);ctx.fillStyle='#ff8a3d';ctx.beginPath();ctx.moveTo(fx+4*S,y-90*S);ctx.lineTo(fx+56*S,y-72*S);ctx.lineTo(fx+4*S,y-54*S);ctx.fill()}
+}
+function drawStick(){
+  const hooked=!!hook;let ux,uy;
+  if(hooked){const dx=hook.x-p.x,dy=hook.y-p.y,d=Math.hypot(dx,dy)||1;ux=dx/d;uy=dy/d}
+  else{const a=Math.max(-.9,Math.min(.9,p.vx/700))+Math.sin(t*9)*(p.stand?0:.0);ux=Math.sin(a);uy=-Math.cos(a)}
+  const px=-uy,py=ux,cx=X(p.x),cy=Y(p.y),s=S,leg=hooked?.28:.55+Math.sin(t*10)*.25;
+  ctx.strokeStyle='#f6f1ea';ctx.lineWidth=5*s;ctx.lineCap='round';ctx.lineJoin='round';
+  const hip=[cx-ux*10*s,cy-uy*10*s],sh=[cx+ux*12*s,cy+uy*12*s];
+  const line=(a,b)=>{ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()};
+  line(hip,sh);
+  // legs trail behind the body
+  [-1,1].forEach(sg=>{const ang=sg*leg,c=Math.cos(ang),sn=Math.sin(ang),dx=-ux,dy=-uy;const lx=dx*c-dy*sn,ly=dx*sn+dy*c;const knee=[hip[0]+lx*14*s,hip[1]+ly*14*s];line(hip,knee);line(knee,[knee[0]+(lx*.8+(sg*px)*.2)*16*s,knee[1]+(ly*.8+(sg*py)*.2)*16*s])});
+  // arms reach toward the rope
+  [-1,1].forEach(sg=>{const hand=hooked?[cx+ux*30*s+sg*px*3*s,cy+uy*30*s+sg*py*3*s]:[sh[0]+(px*sg*14+ux*2)*s,sh[1]+(py*sg*14+uy*2)*s+8*s*(p.stand?0:Math.sin(t*10+sg))];line(sh,hand)});
+  ctx.fillStyle='#f6f1ea';ctx.beginPath();ctx.arc(cx+ux*25*s,cy+uy*25*s,10*s,0,7);ctx.fill();
+  ctx.fillStyle='#17102f';ctx.beginPath();ctx.arc(cx+ux*26*s+px*3.5*s,cy+uy*26*s+py*3.5*s,1.8*s,0,7);ctx.fill();
+}
+function drawWorld(){
+  drawBack();
+  /* ceiling rail */
+  ctx.fillStyle='#120d2b';ctx.fillRect(0,0,W,Y(0)+8*S);
+  const cand=(mode==='play'&&!hook)?candidate():null;
+  for(const a of lv.anchors){
+    const x=X(a.x),y=Y(a.y);if(x<-60||x>W+60)continue;
+    ctx.fillStyle='#120d2b';ctx.fillRect(x-3*S,Y(0),6*S,a.y*S);
+    ctx.strokeStyle=a===hook?'#ffc23d':a===cand?'#ff8a3d':'#e8e2f5';ctx.lineWidth=(a===cand?5:4)*S;ctx.beginPath();ctx.arc(x,y,11*S,0,7);ctx.stroke();
+    if(a===cand){ctx.globalAlpha=.4+.3*Math.sin(t*8);ctx.beginPath();ctx.arc(x,y,20*S,0,7);ctx.stroke();ctx.globalAlpha=1}
+  }
+  lv.pillars.forEach(q=>{const x=X(q.x);ctx.fillStyle='#d94a4a';rr(x,Y(0),q.w*S,q.h*S,6*S);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<5;i++)ctx.fillRect(x,Y(0)+i*q.h/5*S+4*S,q.w*S,5*S)});
+  drawPlat(lv.start,false);drawPlat(lv.finish,true);
+  drawLava();
+  /* trail */
+  trail.forEach((q,i)=>{ctx.globalAlpha=i/trail.length*.3;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(X(q.x),Y(q.y),(3+i*.4)*S,0,7);ctx.fill()});ctx.globalAlpha=1;
+  if(hook){ctx.strokeStyle='rgba(255,236,200,.95)';ctx.lineWidth=2.5*S;ctx.beginPath();ctx.moveTo(X(hook.x),Y(hook.y));ctx.lineTo(X(p.x)+0,Y(p.y)+0);ctx.stroke()}
+  if(mode!=='dead'||Math.floor((performance.now()-deadAt)/80)%2===0)drawStick();
+}
+function hud(){
+  ctx.textBaseline='middle';const fs=Math.max(14,Math.min(H*.04,W*.05));
+  ctx.textAlign='left';ctx.fillStyle='#fff3dc';ctx.font=font(800,fs*1.2);ctx.fillText('level '+level,18,30);
+  ctx.font=font(600,fs*.75);ctx.fillStyle='rgba(255,243,220,.65)';ctx.fillText('tries '+attempts+'  ·  best level '+best,18,30+fs*1.15);
+  const pr=Math.max(0,Math.min(1,(p.x-38)/(lv.finish.x0-38)));ctx.fillStyle='rgba(255,255,255,.18)';rr(W-150,22,120,8,4);ctx.fill();ctx.fillStyle='#ff8a3d';rr(W-150,22,120*pr,8,4);ctx.fill();
+  ctx.textAlign='center';
+  if(mode==='play'&&level<=2&&p.stand&&!hook){ctx.fillStyle='rgba(255,243,220,.9)';ctx.font=font(700,fs);ctx.fillText('HOLD to hook the glowing ring · RELEASE to fly',W/2,H-34)}
+  else if(mode==='play'&&level<=2&&hook){ctx.fillStyle='rgba(255,243,220,.9)';ctx.font=font(700,fs);ctx.fillText('let go near the bottom of the swing to fly forward',W/2,H-34)}
+  if(mode==='dead'){ctx.fillStyle='rgba(255,236,200,.95)';ctx.font=font(800,fs*1.6);ctx.fillText(msg+'!',W/2,H*.4)}
+  if(mode==='win'){ctx.fillStyle='rgba(255,236,200,.95)';ctx.font=font(800,fs*1.8);ctx.fillText('level '+level+' clear!',W/2,H*.4)}
+  if(flash>0){ctx.fillStyle='rgba(255,255,255,'+flash*.35+')';ctx.fillRect(0,0,W,H);flash=Math.max(0,flash-.04)}
+  if(mode==='ready'){
+    ctx.fillStyle='rgba(12,8,30,.72)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#ff8a3d';ctx.font=font(800,Math.max(28,Math.min(W*.1,H*.11)));ctx.fillText('HOOK SWING',W/2,H*.34);
+    ctx.fillStyle='#f3ece4';ctx.font=font(600,Math.max(14,Math.min(W*.034,H*.036)));
+    ['hold to hook the nearest ring','swing, then let go to fly','land on the green platform','don’t touch the lava'].forEach((s,i)=>ctx.fillText(s,W/2,H*.47+i*H*.06));
+    ctx.fillStyle='#ffc23d';ctx.font=font(800,Math.max(15,H*.04));ctx.fillText('click, tap or press space to start',W/2,H*.78);
+  }
+}
+let last=performance.now(),acc=0;
+function frame(now){
+  acc+=Math.min(.05,(now-last)/1000);last=now;
+  if(mode!=='ready')while(acc>=1/120){step(1/120);acc-=1/120}else{acc=0;t+=.016;cam+=(p.x-250-cam)*.05}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake=Math.max(0,shake-.5)}
+  drawWorld();ctx.restore();hud();requestAnimationFrame(frame);
+}
+load(1);requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

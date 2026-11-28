@@ -4,6 +4,12 @@
    actually ships (logo.png, splash.png, <name>.png, …), checked one by one, so cards show real artwork
    and only fall back to initials where a folder has no image at all. */
 const GAMES=[
+/* new: games with the same feel as the big arcade hits. The first four ship inside Copper (public/g), so they load instantly and send nothing anywhere */
+["Hook Swing", "/g/hook-swing.html", "action", 262, "new", "stickman hook rope swing grapple", "/g/art/hook-swing.svg"],
+["Lane Runner", "/g/lane-runner.html", "arcade", 300, "new", "subway surfers endless runner trains coins", "/g/art/lane-runner.svg"],
+["Block Burst", "/g/block-burst.html", "puzzle", 24, "new", "block blast puzzle blocks grid", "/g/art/block-burst.svg"],
+["FableDevil", "/g/fabledevil.html", "action", 24, "new", "level devil rage platformer troll traps", "/g/art/fabledevil.svg"],
+["T-Rex Runner", "https://rawcdn.githack.com/wayou/t-rex-runner/5455bfa408ec6b707c7300ff194b7390733a766d/index.html", "classic", 0, "", "dino chrome offline cactus runner", "/g/art/t-rex.svg"],
 /* the viral hits students actually search for */
 ["1v1.LOL", "1v1lol", "action", 30, "hot", "shooter build battle royale", "logo.png"],
 ["Drive Mad", "drive-mad", "racing", 24, "hot", "monster truck physics", "logo.jpg"],

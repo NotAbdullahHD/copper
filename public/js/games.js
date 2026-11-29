@@ -7,7 +7,7 @@ const BUILTIN={n:'Golem Hop',cat:'arcade',own:true,h:24,k:'copper golem jump',ru
 
 function library(){
   return [BUILTIN].concat(GAMES.map(([n,f,c,h,t,k,icon])=>{
-    const direct=/^(https?:|\/)/.test(f);   // a full url, or a page that ships inside Copper (/g/…)
+    const direct=/^https?:/.test(f);
     return {n,folder:direct?'':f,u:direct?f:SD+f+'/index.html',cat:c,h,tag:t,k:k||'',icon:icon||''};
   }));
 }
@@ -17,11 +17,6 @@ function initials(n){
 }
 /* a folder keeps its own artwork under one of a few names; walk the list until one loads */
 function iconInto(art,g){
-  if(g.icon&&g.icon[0]==='/'){ // cover art that ships inside Copper
-    const im=new Image();im.className='gic';im.alt='';im.decoding='async';
-    im.onload=()=>{art.classList.add('has');if(im.naturalWidth/im.naturalHeight>1.75)art.classList.add('cover')};
-    im.onerror=()=>im.remove();im.src=g.icon;art.append(im);return;
-  }
   if(!g.folder||!g.icon)return; // folders with no artwork keep their initials tile instead of firing 404s
   const tries=[g.icon,'logo.png','logo.jpg','icon.png', g.folder+'.png', g.folder+'.jpg','splash.png','favicon.png','favicon.ico']
     .filter((v,i,a)=>v&&a.indexOf(v)===i);
@@ -81,7 +76,7 @@ function playGame(name,u){
   f.allow='fullscreen; autoplay; gamepad; clipboard-write; pointer-lock';
   f.setAttribute('allowfullscreen','');f.title=name;
   if(window.crossOriginIsolated)f.setAttribute('credentialless',''); // Copper's own server isolates the page; third-party games need this to load
-  f.addEventListener('load',()=>{clearTimeout(gTimer);load.classList.add('gone');try{f.focus()}catch{}});   // so the arrow keys go to the game, not the page
+  f.addEventListener('load',()=>{clearTimeout(gTimer);load.classList.add('gone')});
   f.src=u;$('#gslot').replaceChildren(load,f);
   // some of these pages take a while on first run; say so instead of showing a spinner forever
   gTimer=setTimeout(()=>{if(!load.classList.contains('gone'))tip.textContent='still loading — big games take a minute the first time. if it stays black, use "new tab ↗" in the bar'},25000);

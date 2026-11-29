@@ -1,0 +1,6 @@
+# Files the spare hosts need (Pages _redirects, surge CNAME) but the Worker does not.
+# The Worker already does SPA fallback itself via not_found_handling in wrangler.jsonc,
+# and it rejects /*  /index.html  200 as an infinite redirect loop.
+_redirects
+CNAME
+.surge

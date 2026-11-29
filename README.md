@@ -116,6 +116,11 @@ npx vercel --prod                                        # copper.vercel.app
 npm run deploy:surge                                     # copper-start.surge.sh
 ```
 
+Pages needs a `_redirects` file for deep links (`/*  /index.html  200`). Keep it
+out of `public/` when it is not being deployed to Pages: `wrangler deploy`
+rejects that rule as an infinite redirect loop, so a stray copy breaks the main
+deploy. `public/.assetsignore` lists it along with the surge `CNAME`.
+
 Surge has no rewrite config, so `node/surge.js` copies `index.html` to
 `200.html` for the upload — its fallback for any unknown path — and removes it
 again. The first run asks for an email and password and creates the account.

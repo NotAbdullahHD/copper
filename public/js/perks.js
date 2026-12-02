@@ -57,7 +57,7 @@ const dayKey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 })();
 
 /* the golem hops on its own now and then */
-(function idle(){setTimeout(()=>{if(!document.body.classList.contains('viewing')&&!document.hidden)hop();idle()},25000+Math.random()*30000)})();
+(function idle(){setTimeout(()=>{if(!document.body.classList.contains('viewing')&&!document.hidden)hopGolem();idle()},25000+Math.random()*30000)})();
 
 /* oxidized badge */
 const chkOx=()=>{if(document.documentElement.dataset.stage==='oxidized')badge('oxidized')};

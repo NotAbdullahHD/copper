@@ -33,7 +33,7 @@ const GAMES=[
 ["Cut the Rope: Time Travel", "ctr-tr", "puzzle", 55, "", "rope candy history", "logo.png"],
 ["Doodle Jump", "doodle-jump", "arcade", 88, "", "platform jumper", ""],
 ["2048", "2048", "puzzle", 45, "", "numbers merge tiles", "2048.png"],
-["Cupcake 2048", "cupcake2048", "puzzle", 335, "", "numbers merge cupcakes", "favicon.png"],
+["Cupcake 2048", "cupcake2048", "puzzle", 335, "", "numbers merge cupcakes", "meta/apple-touch-icon.png"],
 /* nostalgia and series packs */
 ["Duck Life", "ducklife1", "arcade", 52, "", "duck train race", "ducklife.png"],
 ["Duck Life 2", "ducklife2", "arcade", 58, "", "duck train race", "ducklife2.png"],

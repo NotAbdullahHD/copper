@@ -1,5 +1,30 @@
 # changelog
 
+## 1.1.1 "winter" — 2026-12-04
+
+The same app with a coat on. Everything below is cosmetic, lives in `public/winter/`
+(two files, two tags in `index.html`), and has a switch in settings > appearance.
+Turned off, nothing is added to the page.
+
+### winter
+- Snowfall on the start page: pixel flakes drawn on a canvas at half size and scaled
+  up, so they stay sharp. It pauses while a site, a game or a film is open.
+- A lit garland across the top, redrawn to the width of the window.
+- Snow on the search bar, the shortcut tiles and the streak counter.
+- The golem gets a santa hat and a scarf. The hat hops when it hops, and it shivers
+  now and then.
+- A gift button on the dock opens an advent calendar: one door a day from 1 to 25
+  December, an ornament on the tree per day opened, and six scarves unlocked as the
+  count grows. The scarf you pick is the one the golem wears.
+- `prefers-reduced-motion` stops the falling snow and the animations and keeps the
+  still parts.
+
+### changed
+- Settings > appearance has a winter row under wallpaper. The choice is stored like
+  every other setting and survives a reload, and another tab picks it up live.
+- No network request and no new dependency. The proxy, the players, chat and
+  analytics are untouched.
+
 ## 1.1.0 — 2026-11-27
 
 The first release. Everything below is in the build that goes out.

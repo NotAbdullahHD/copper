@@ -33,9 +33,15 @@
     let s = null;
     try { s = store.get('wgifts', null); } catch {}
     const y = new Date().getFullYear();
-    return s && s.y === y && Array.isArray(s.days) ? s : { y, days: [], scarf: 'red' };
+    if (!s || s.y !== y || !Array.isArray(s.days)) return { y, days: [], scarf: 'red' };
+    // a door only counts once, only if it is a door, and never ahead of today's date:
+    // a clock that ran forward and came back cannot leave ornaments on tomorrow's branches
+    const d = today();
+    const days = [...new Set(s.days.filter(x => Number.isInteger(x) && x >= 1 && x <= 25 && (d < 1 || x <= d)))].sort((a, b) => a - b);
+    const scarf = SCARVES.some(x => x[0] === s.scarf) ? s.scarf : 'red';
+    return days.length === s.days.length && scarf === s.scarf ? s : { ...s, days, scarf };
   }
-  const saveGifts = s => { try { store.set('wgifts', s); } catch {} };
+  const saveGifts = s => { try { store.set('wgifts', { ...s, days: [...s.days].sort((a, b) => a - b) }); } catch {} };
   // 0 = before December, 1-25 = the door that is open today, 26 = calendar closed
   function today() { const d = new Date(); return d.getMonth() !== 11 ? 0 : d.getDate() <= 25 ? d.getDate() : 26; }
 
@@ -450,8 +456,10 @@
     if (!dlg || !ta) return () => {};
     // day 12 and day 18 hand over a paper. Nothing says so until the doors are open.
     const PAPERS = [['', 'plain', 0], ['wishlist', 'santa’s wishlist', 12], ['parchment', 'cozy parchment', 18]];
-    const paper = () => { const p = store.get('wpaper', ''); return PAPERS.some(x => x[0] === p) ? p : ''; };
     const unlocked = day => !day || gifts().days.includes(day);
+    // one rule for both cosmetics: a paper can only be picked once its door is open, and once picked
+    // it stays on, the way a scarf stays on the golem after the calendar turns over
+    const paper = () => { const p = store.get('wpaper', ''), hit = PAPERS.find(x => x[0] === p); return hit ? hit[0] : ''; };
 
     const row = document.createElement('div');
     row.className = 'w-papers';

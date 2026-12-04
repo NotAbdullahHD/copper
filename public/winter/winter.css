@@ -133,6 +133,6 @@ html.winter #golem.w-wave{animation:w-wave .68s cubic-bezier(.3,.7,.4,1)}
 /* reduced motion: static effects only. The golem's hop stays because the person triggers it. */
 @media (prefers-reduced-motion:reduce){
   html.winter .w-garland i,html.winter .w-pom,html.winter .dk.w-gift.has svg,html.winter .w-orn.new,
-  html.winter .w-spark,html.winter .w-fairy,
+  html.winter .w-spark,html.winter .w-fairy,html.winter .dk.w-gift.has::before,
   html.winter #golem.w-shiver,html.winter #golem.w-shiver~.w-hat{animation:none}
 }

@@ -368,6 +368,81 @@
     return () => { document.removeEventListener('visibilitychange', refresh); if (dlg.open) dlg.close(); dlg.remove(); btn.remove(); };
   }
 
+  /* ---------- little reactions: icicles that shiver, a golem that throws snow ---------- */
+
+  function juice() {
+    const clean = [];
+    const on = (el, ev, fn, opt) => { if (!el) return; el.addEventListener(ev, fn, opt); clean.push(() => el.removeEventListener(ev, fn, opt)); };
+
+    // a pixel flake that falls from a point and takes itself away
+    const flake = (x, y, n = 1) => {
+      for (let i = 0; i < n; i++) {
+        const p = document.createElement('i'), s = 2 + Math.floor(Math.random() * 2);
+        p.className = 'w-flake';
+        p.style.cssText = `left:${(x + rnd(-4, 4)).toFixed(0)}px;top:${y.toFixed(0)}px;` +
+          `width:${s}px;height:${s}px;--dx:${rnd(-9, 9).toFixed(1)}px;animation-delay:${i * 55}ms`;
+        document.body.append(p);
+        p.addEventListener('animationend', () => p.remove(), { once: true });
+        setTimeout(() => p.remove(), 1800);
+      }
+    };
+
+    // the icicles and the snow tufts: a shiver, and a flake lets go
+    let last = 0;
+    const drip = (el, x, y, burst) => {
+      const now = Date.now();
+      if (!burst && now - last < 300) return;
+      last = now;
+      el.classList.remove('w-nudge'); void el.offsetWidth; el.classList.add('w-nudge');
+      setTimeout(() => el.classList.remove('w-nudge'), 560);
+      flake(x, y, burst ? 3 + Math.floor(Math.random() * 3) : 1);
+    };
+    const band = (el, e, rightOnly) => {   // the strip the snow sits in, above the element
+      const r = el.getBoundingClientRect();
+      if (e.clientY < r.top - 7 || e.clientY > r.top + 12) return null;
+      if (rightOnly && e.clientX < r.right - 44) return null;
+      return { x: e.clientX, y: Math.max(r.top, e.clientY) };
+    };
+    const wrap = $('.searchwrap');
+    const onSearch = e => (e.target.closest && e.target.closest('#golem')) ? null : band(wrap, e, false);
+    on(wrap, 'pointermove', e => { const p = wrap && onSearch(e); if (p) drip(wrap, p.x, p.y, false); });
+    on(wrap, 'pointerdown', e => { const p = wrap && onSearch(e); if (p) drip(wrap, p.x, p.y, true); });
+    const tiles = $('#tiles');
+    const onTile = e => {
+      const t = e.target.closest && e.target.closest('.tile');
+      return !t || t.classList.contains('add') ? null : { t, p: band(t, e, true) };
+    };
+    on(tiles, 'pointermove', e => { const h = onTile(e); if (h && h.p) drip(h.t, h.p.x, h.p.y, false); });
+    on(tiles, 'pointerdown', e => { const h = onTile(e); if (h && h.p) drip(h.t, h.p.x, h.p.y, true); });
+
+    // the golem: a wave and a snowball, on a click and on enter
+    const g = $('#golem');
+    const throwBall = () => {
+      if (!g) return;
+      const r = g.getBoundingClientRect();
+      const b = document.createElement('i');
+      b.className = 'w-ball';
+      b.style.cssText = `left:${(r.right - 8).toFixed(0)}px;top:${(r.top + 10).toFixed(0)}px`;
+      document.body.append(b);
+      const dx = rnd(26, 96), dy = rnd(-14, 34);
+      if (b.animate) b.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${dx.toFixed(0)}px,${dy.toFixed(0)}px)` }],
+        { duration: 380, easing: 'cubic-bezier(.2,.65,.5,1)', fill: 'forwards' });
+      setTimeout(() => { const x = r.right - 8 + dx, y = r.top + 10 + dy; b.remove(); flake(x, y, 4); }, 390);
+    };
+    let wave = 0;
+    const react = () => {   // a second click during a wave restarts it instead of cutting it short
+      if (!g) return;
+      clearTimeout(wave);
+      g.classList.remove('w-wave'); void g.offsetWidth; g.classList.add('w-wave');
+      wave = setTimeout(() => g.classList.remove('w-wave'), 720);
+      throwBall();
+    };
+    on(g, 'click', react);
+    on($('#sf'), 'submit', react);   // enter in the search box
+
+    return () => { clean.forEach(f => { try { f(); } catch {} }); document.querySelectorAll('.w-flake,.w-ball').forEach(e => e.remove()); };
+  }
+
   /* ---------- on / off ---------- */
 
   let parts = [], active = false;
@@ -375,7 +450,7 @@
     const want = isOn();
     if (want === active) return;
     active = want;
-    if (want) { root.classList.add('winter'); parts = [snow(), garland(), hat(), advent()]; }
+    if (want) { root.classList.add('winter'); parts = [snow(), garland(), hat(), advent(), juice()]; }
     else { parts.forEach(f => { try { f(); } catch {} }); parts = []; root.classList.remove('winter'); }
   }
 

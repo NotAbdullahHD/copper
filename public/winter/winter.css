@@ -54,10 +54,12 @@ html.winter .w-pom{animation:w-sway 3.6s steps(1,end) infinite}
 html.winter #golem.w-shiver,html.winter #golem.w-shiver~.w-hat{animation:w-shiver .6s steps(1,end)}
 @keyframes w-shiver{0%,100%{translate:0 0}12%{translate:-1px 0}25%{translate:1px 0}37%{translate:-1px 0}50%{translate:1px 0}62%{translate:-1px 0}75%{translate:1px 0}87%{translate:-1px 0}}
 
-/* the gift on the dock: a dot when today's gift is waiting, and a small wiggle now and then */
+/* the gift on the dock: a red dot that breathes while a door is waiting, and a small wiggle now and then */
 html.winter .dk.w-gift.has{color:var(--w-warm)}
-html.winter .dk.w-gift.has::before{content:"";position:absolute;top:6px;right:8px;width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent)}
-html.winter .dk.w-gift.has svg{animation:w-wig 9s ease-in-out infinite}
+html.winter .dk.w-gift.has::before{content:"";position:absolute;top:6px;right:8px;width:6px;height:6px;border-radius:50%;
+  background:#ff4b4b;animation:w-dot 2.4s ease-in-out infinite}
+@keyframes w-dot{0%,100%{box-shadow:0 0 0 0 #ff4b4b8c}55%{box-shadow:0 0 0 5px #ff4b4b00}}
+html.winter .dk.w-gift.has svg{animation:w-wig 5.5s ease-in-out infinite}
 @keyframes w-wig{0%,14%,100%{transform:none}3%{transform:rotate(-10deg)}6%{transform:rotate(10deg)}9%{transform:rotate(-6deg)}12%{transform:rotate(4deg)}}
 
 /* the advent panel */
@@ -94,6 +96,18 @@ html.winter .w-share button{height:30px;padding:0 11px;border-radius:5px;font-si
 html.winter .w-share button:hover{color:var(--text);border-color:color-mix(in srgb,var(--w-warm) 50%,var(--line))}
 html.winter .w-orn.new{transform-box:fill-box;transform-origin:center;animation:w-pop .45s steps(5) both}
 @keyframes w-pop{0%{transform:scale(0)}60%{transform:scale(1.7)}100%{transform:scale(1)}}
+
+/* little reactions: a shiver where the snow hangs, and the flakes it lets go */
+html.winter .searchwrap.w-nudge::before,html.winter .tile.w-nudge::before{animation:w-nudge .52s ease}
+@keyframes w-nudge{0%,100%{transform:none}20%{transform:translate(-1px,1px)}45%{transform:translate(1px,0)}70%{transform:translate(-1px,-1px)}}
+html.winter .w-flake{position:fixed;z-index:7;pointer-events:none;background:#e6f1fb;image-rendering:pixelated;
+  box-shadow:0 0 5px #cfe6ff55;animation:w-drop .95s cubic-bezier(.4,.05,.75,.5) forwards}
+@keyframes w-drop{0%{opacity:0;transform:translate(0,-3px)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx,0),56px)}}
+/* the golem's snowball */
+html.winter .w-ball{position:fixed;z-index:7;width:6px;height:6px;pointer-events:none;background:#f4f8fc;
+  box-shadow:0 0 7px #cfe6ff99}
+html.winter #golem.w-wave{animation:w-wave .68s cubic-bezier(.3,.7,.4,1)}
+@keyframes w-wave{0%,100%{transform:none}18%{transform:translateY(-3px) rotate(-6deg)}38%{transform:translateY(0) rotate(6deg)}58%{transform:translateY(-2px) rotate(-4deg)}78%{transform:translateY(0) rotate(2deg)}}
 
 /* reduced motion: static effects only. The golem's hop stays because the person triggers it. */
 @media (prefers-reduced-motion:reduce){

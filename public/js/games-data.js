@@ -2,8 +2,22 @@
    [title, folder in ShadowDevLabs/files (or a full url), category, hue, tag, keywords, icon file]
    Pages come from githack's cached host, icons from jsDelivr. The icon name is the file that folder
    actually ships (logo.png, splash.png, <name>.png, …), checked one by one, so cards show real artwork
-   and only fall back to initials where a folder has no image at all. */
+   and only fall back to initials where a folder has no image at all.
+   A full url is a game's own page; a path beginning with / is one this site serves itself.
+   The icon follows the same two forms, so a handpicked game names its art outright. */
 const GAMES=[
+/* handpicked: nine worth their own tile, each read from where its author keeps it
+   (Candy Box 2 ships TypeScript, and Zeli is built into this site, so those two
+   are its published page and our own copy rather than a folder on githack) */
+["Level Devil", "https://rawcdn.githack.com/gmshelf/ugs/main/ugs/clleveldevil.html", "arcade", 12, "picked", "troll platformer trap door devil", "/covers/level-devil.jpg"],
+["Baseball Bros", "https://rawcdn.githack.com/gmshelf/ugs/main/ugs/clbaseballbros.html", "sports", 8, "picked", "baseball home run pitching", "/covers/baseball-bros.jpg"],
+["Clumsy Bird", "https://rawcdn.githack.com/ellisonleao/clumsy-bird/master/index.html", "arcade", 32, "picked", "flappy bird pipes flap", "/covers/clumsy-bird.jpg"],
+["A Dark Room", "https://rawcdn.githack.com/doublespeakgames/adarkroom/main/index.html", "strategy", 26, "picked", "text adventure survival campfire", "/covers/a-dark-room.jpg"],
+["Candy Box 2", "https://candybox2.github.io/", "sandbox", 44, "picked", "ascii rpg candy quest", "/covers/candy-box-2.jpg"],
+["Little Alchemy 2", "https://rawcdn.githack.com/gmshelf/ckv/main/ckv/littlealchemy2.html", "puzzle", 200, "picked", "craft combine elements", "/covers/little-alchemy-2.jpg"],
+["Sandboxels", "https://rawcdn.githack.com/R74nCom/sandboxels/main/index.html", "sandbox", 18, "picked", "falling sand physics experiment", "/covers/sandboxels.jpg"],
+["HexGL", "https://rawcdn.githack.com/BKcore/HexGL/master/index.html", "racing", 190, "picked", "hover racer futuristic 3d", "/covers/hexgl.jpg"],
+["Zeli Arcade", "/zeli/index.html", "arcade", 280, "picked", "150 mini games collection brain", "/covers/zeli-arcade.jpg"],
 /* the viral hits students actually search for */
 ["1v1.LOL", "1v1lol", "action", 30, "hot", "shooter build battle royale", "logo.png"],
 ["Drive Mad", "drive-mad", "racing", 24, "hot", "monster truck physics", "logo.jpg"],

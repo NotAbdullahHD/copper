@@ -7,7 +7,9 @@ const BUILTIN={n:'Golem Hop',cat:'arcade',own:true,h:24,k:'copper golem jump',ru
 
 function library(){
   return [BUILTIN].concat(GAMES.map(([n,f,c,h,t,k,icon])=>{
-    const direct=/^https?:/.test(f);
+    // A full address is the game's own page; so is a path this site serves itself
+    // (the Zeli arcade is built into public/zeli rather than kept on githack).
+    const direct=/^(https?:|\/)/.test(f);
     return {n,folder:direct?'':f,u:direct?f:SD+f+'/index.html',cat:c,h,tag:t,k:k||'',icon:icon||''};
   }));
 }
@@ -15,10 +17,14 @@ function initials(n){
   const words=n.replace(/[^\w\s.]/g,'').split(/[\s.]+/).filter(Boolean);
   return (words.length>1?words[0][0]+words[1][0]:n.replace(/[^\w]/g,'').slice(0,2)).toUpperCase();
 }
-/* a folder keeps its own artwork under one of a few names; walk the list until one loads */
+/* a folder keeps its own artwork under one of a few names; walk the list until one loads.
+   A handpicked game names its own artwork outright, a file this site serves, and that
+   file is the only thing to try: a fallback list would be guessing at somebody else's folder. */
 function iconInto(art,g){
-  if(!g.folder||!g.icon)return; // folders with no artwork keep their initials tile instead of firing 404s
-  const tries=[g.icon,'logo.png','logo.jpg','icon.png', g.folder+'.png', g.folder+'.jpg','splash.png','favicon.png','favicon.ico']
+  if(!g.icon)return; // a game with no artwork keeps its initials tile instead of firing 404s
+  const own=/^(https?:|\/)/.test(g.icon);
+  if(!own&&!g.folder)return;
+  const tries=own?[g.icon]:[g.icon,'logo.png','logo.jpg','icon.png', g.folder+'.png', g.folder+'.jpg','splash.png','favicon.png','favicon.ico']
     .filter((v,i,a)=>v&&a.indexOf(v)===i);
   const im=new Image();im.className='gic';im.alt='';im.loading='lazy';im.decoding='async';im.referrerPolicy='no-referrer';
   let at=0;
@@ -27,8 +33,8 @@ function iconInto(art,g){
     art.classList.add('has');
     if(im.naturalWidth/im.naturalHeight>1.75)art.classList.add('cover'); // wide splash art fills the card
   };
-  im.onerror=()=>{if(++at<tries.length)im.src=SDICON+g.folder+'/'+tries[at];else im.remove()};
-  im.src=SDICON+g.folder+'/'+tries[0];
+  im.onerror=()=>{if(!own&&++at<tries.length)im.src=SDICON+g.folder+'/'+tries[at];else im.remove()};
+  im.src=own?g.icon:SDICON+g.folder+'/'+tries[0];
   art.append(im);
 }
 function card(g){

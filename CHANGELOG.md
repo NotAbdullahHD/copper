@@ -2,9 +2,10 @@
 
 ## 1.1.1 "winter" — 2026-12-04
 
-The same app with a coat on. Everything below is cosmetic, lives in `public/winter/`
-(two files, two tags in `index.html`), and has a switch in settings > appearance.
-Turned off, nothing is added to the page.
+The same app with a coat on, and nine new games. The coat is cosmetic — it lives in
+`public/winter/` (two files, two tags in `index.html`), and has a switch in settings >
+appearance that leaves nothing behind when it is off. The games are not part of the
+coat: they stay whether it is on or off.
 
 ### winter
 - Snowfall on the start page: pixel flakes drawn on a canvas at half size and scaled
@@ -19,11 +20,25 @@ Turned off, nothing is added to the page.
 - `prefers-reduced-motion` stops the falling snow and the animations and keeps the
   still parts.
 
+### games
+- Nine new games, each read from its own repository — Level Devil, Baseball Bros,
+  Clumsy Bird, A Dark Room, Little Alchemy 2, Sandboxels and HexGL — with Candy Box 2
+  from its published site (its repository holds TypeScript, not the built game) and
+  Zeli, 150 mini games, built into `public/zeli/` (Apache-2.0, licence kept there).
+- Every one of the nine has artwork of its own in `public/covers/`, so none of them
+  falls back to an initials tile.
+- The library is 56 games now, up from 46. A game in `games-data.js` may also name a
+  full address, or a file this site serves, and its own icon rather than a folder's
+  logo — which is how those nine were added without putting them on ShadowDevLabs.
+
 ### changed
 - Settings > appearance has a winter row under wallpaper. The choice is stored like
-  every other setting and survives a reload, and another tab picks it up live.
-- No network request and no new dependency. The proxy, the players, chat and
-  analytics are untouched.
+every other setting and survives a reload, and another tab picks it up live.
+- The coat adds no network request and no new dependency. The proxy, the players,
+  chat and analytics are untouched.
+- The nine games are their authors' code, read at play time. Their cards are the only
+  thing that changed in the library, and Zeli's copy is the only thing it added to the
+  upload (about 1 MB).
 
 ## 1.1.0 — 2026-11-27
 

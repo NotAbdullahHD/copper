@@ -23,6 +23,12 @@ stylesheet, and a handful of scripts with no build step.
 - **Tabs** with four ways to load a site: the Lite worker, Scramjet,
   Ultraviolet, or plain direct embedding.
 - **Pages** for games, manga (MangaDex), movies (TMDB) and chat (Supabase).
+- **56 hand-picked games.** Each card uses the folder's real logo where the folder
+  ships one, and nine of them are read from their own authors' repositories rather
+  than ShadowDevLabs — Level Devil, Baseball Bros, Clumsy Bird, A Dark Room, Little
+  Alchemy 2, Sandboxels and HexGL, plus Candy Box 2 from its published site and
+  Zeli's 150 mini games built into `public/zeli/`. Their artwork lives in
+  `public/covers/`, so none of the nine falls back to an initials tile.
   All optional — an empty key just hides the feature.
 - **Oxidation.** The accent moves from fresh copper to green over the first ten
   days. Click the golem to wax it back; shift-click to let it age again.
@@ -184,3 +190,7 @@ in this repo.
 ## licence
 
 MIT — see [LICENSE](LICENSE).
+
+Games are other people's work and stay theirs: the ones read from a repository are
+fetched from that repository at play time, and the Zeli mini games copied into
+`public/zeli/` are Apache-2.0, with their licence travelling beside them.

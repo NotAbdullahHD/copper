@@ -443,6 +443,77 @@
     return () => { clean.forEach(f => { try { f(); } catch {} }); document.querySelectorAll('.w-flake,.w-ball').forEach(e => e.remove()); };
   }
 
+  /* ---------- notes: festive paper the calendar hands over, and two words it answers to ---------- */
+
+  function notes() {
+    const dlg = $('#nt'), ta = $('#nta'), openBtn = $('#open-notes');
+    if (!dlg || !ta) return () => {};
+    // day 12 and day 18 hand over a paper. Nothing says so until the doors are open.
+    const PAPERS = [['', 'plain', 0], ['wishlist', 'santa’s wishlist', 12], ['parchment', 'cozy parchment', 18]];
+    const paper = () => { const p = store.get('wpaper', ''); return PAPERS.some(x => x[0] === p) ? p : ''; };
+    const unlocked = day => !day || gifts().days.includes(day);
+
+    const row = document.createElement('div');
+    row.className = 'w-papers';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', 'paper');
+    row.innerHTML = PAPERS.map(([id, label]) =>
+      `<button type="button" class="w-paper" data-paper="${id}" title="${label}" aria-label="${label}"></button>`).join('');
+    ta.insertAdjacentElement('afterend', row);   // sits above the "saved in this browser" line
+
+    const paint = () => {
+      const now = paper();
+      row.querySelectorAll('.w-paper').forEach(b => {
+        const p = PAPERS.find(x => x[0] === b.dataset.paper) || PAPERS[0], open = unlocked(p[2]);
+        b.classList.toggle('on', p[0] === now);
+        b.disabled = !open;
+        b.title = open ? p[1] : 'unlocks on day ' + p[2];
+      });
+      dlg.dataset.paper = now;
+    };
+    const pick = e => {
+      const b = e.target.closest('.w-paper');
+      if (!b || b.disabled) return;
+      store.set('wpaper', b.dataset.paper); paint();
+    };
+    row.addEventListener('click', pick);
+    paint();
+    const onOpen = () => paint();   // a door may have opened since the last look
+    if (openBtn) openBtn.addEventListener('click', onOpen);
+
+    /* two words the notes answer to. nothing announces them. */
+    const peek = () => {
+      document.querySelectorAll('.w-peek').forEach(e => e.remove());
+      const g = $('#golem'); if (!g) return;
+      const img = new Image();
+      img.className = 'w-peek'; img.alt = ''; img.src = g.src;
+      document.body.append(img);
+      setTimeout(() => img.remove(), 2600);
+    };
+    const CHEATS = [['ho ho ho', () => burst()], ['let it snow', peek]];
+    let lastWord = '', lastAt = 0;
+    const check = () => {
+      const t = ta.value.toLowerCase().replace(/\s+/g, ' ');
+      for (const [word, fire] of CHEATS) {
+        if (!t.includes(word)) continue;
+        if (word === lastWord && Date.now() - lastAt < 4000) continue;   // once, not on every keystroke
+        lastWord = word; lastAt = Date.now(); fire();
+      }
+    };
+    const reset = () => { lastWord = ''; };
+    ta.addEventListener('input', check);
+    ta.addEventListener('blur', reset);
+
+    return () => {
+      row.remove();
+      if (openBtn) openBtn.removeEventListener('click', onOpen);
+      ta.removeEventListener('input', check);
+      ta.removeEventListener('blur', reset);
+      delete dlg.dataset.paper;
+      document.querySelectorAll('.w-peek').forEach(e => e.remove());
+    };
+  }
+
   /* ---------- on / off ---------- */
 
   let parts = [], active = false;
@@ -450,7 +521,7 @@
     const want = isOn();
     if (want === active) return;
     active = want;
-    if (want) { root.classList.add('winter'); parts = [snow(), garland(), hat(), advent(), juice()]; }
+    if (want) { root.classList.add('winter'); parts = [snow(), garland(), hat(), advent(), juice(), notes()]; }
     else { parts.forEach(f => { try { f(); } catch {} }); parts = []; root.classList.remove('winter'); }
   }
 

@@ -69,6 +69,10 @@ html.winter .w-count{font:500 22px/1.1 var(--serif);color:var(--text)}
 html.winter .w-msg{margin:8px 0 14px;min-height:2.6em;color:var(--muted);font-size:13px}
 html.winter .w-open{height:38px;padding:0 16px;border-radius:5px;background:var(--accent);color:#120a04;font-weight:600}
 html.winter .w-open:hover{filter:brightness(1.08)}
+/* catching up on doors that went by: the quiet sibling of the gift button */
+html.winter .w-catch{display:block;margin-top:8px;height:32px;padding:0 12px;border-radius:5px;background:none;
+  border:1px solid color-mix(in srgb,var(--w-warm) 45%,var(--line));color:var(--w-warm);font-size:12px}
+html.winter .w-catch:hover{background:color-mix(in srgb,var(--w-warm) 12%,transparent)}
 html.winter .w-scarf{display:flex;align-items:center;gap:12px;margin-top:18px;color:var(--muted);font-size:12px}
 html.winter .w-scarf div{display:flex;gap:6px}
 html.winter .w-sw{width:20px;height:20px;border-radius:4px;background:var(--c);border:1px solid var(--line)}

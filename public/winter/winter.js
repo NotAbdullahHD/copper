@@ -199,18 +199,26 @@
     const body = dlg.querySelector('#w-body');
 
     const waiting = () => { const d = today(); return d >= 1 && d <= 25 && !gifts().days.includes(d); };
-    const refresh = () => btn.classList.toggle('has', waiting());
+    // days that went by without a gift. The calendar keeps them instead of throwing them away,
+    // so starting on the 4th still collects every ornament (and the scarf that wants 25).
+    const behind = () => { const t = today(), s = gifts(), out = [];
+      if (t < 1 || t > 25) return out;
+      for (let i = 1; i < t; i++) if (!s.days.includes(i)) out.push(i);
+      return out; };
+    const refresh = () => btn.classList.toggle('has', waiting() || behind().length > 0);
 
     function render(fresh, note) {
       const s = gifts(), d = today(), n = s.days.length, done = s.days.includes(d);
+      const late = behind();
       const msg = note ||
         (d === 0 ? 'The calendar opens on December 1.' :
          d === 26 ? 'The calendar is closed until next December.' :
          done ? (d === 25 ? 'That’s all 25. Merry Christmas.' : `Day ${d} is open. Day ${d + 1} opens tomorrow.`) :
-         `Day ${d} is waiting.`);
+         `Day ${d} is waiting.` + (late.length ? ` ${late.length} earlier ${late.length === 1 ? 'door is' : 'doors are'} still shut.` : ''));
       body.innerHTML = `<div class="w-adv"><div class="w-tree">${tree(s.days, fresh)}</div><div class="w-side">` +
         `<p class="w-count">${n} of 25 opened</p><p class="w-msg">${msg}</p>` +
         (waiting() ? '<button class="w-open" data-a="open">open today’s gift</button>' : '') +
+        (late.length ? `<button class="w-catch" data-a="catch">open the ${late.length} missed ${late.length === 1 ? 'door' : 'doors'}</button>` : '') +
         `<div class="w-scarf"><span>scarf</span><div>${SCARVES.map(([id, c, , at]) =>
           `<button class="w-sw${s.scarf === id ? ' on' : ''}" data-a="scarf" data-id="${id}" style="--c:${c}" ` +
           `${n >= at ? '' : 'disabled'} title="${n >= at ? id : 'unlocks after ' + at + ' gifts'}" aria-label="${id} scarf"></button>`).join('')}</div></div></div></div>`;
@@ -227,10 +235,22 @@
       render(d, `Day ${d}: ${d === 25 ? 'the star for the top of the tree' : 'a new ornament for the tree'}.${after > before ? ' New scarf unlocked.' : ''}`);
     }
 
+    function catchUp() {   // every door that went by, in one go, so a late start loses nothing
+      const late = behind();
+      if (!late.length) return;
+      const s = gifts(), before = SCARVES.filter(x => x[3] <= s.days.length).length;
+      late.forEach(d => s.days.push(d)); saveGifts(s);
+      const after = SCARVES.filter(x => x[3] <= s.days.length).length;
+      burst();
+      render(late[late.length - 1], `${late.length} missed ${late.length === 1 ? 'door' : 'doors'} opened.` +
+        (after > before ? ' New scarf unlocked.' : ''));
+    }
+
     dlg.addEventListener('click', e => {
       if (e.target.closest('#w-x')) return dlg.close();
       const b = e.target.closest('[data-a]');
       if (b && b.dataset.a === 'open') return open();
+      if (b && b.dataset.a === 'catch') return catchUp();
       if (b && b.dataset.a === 'scarf') { const s = gifts(); s.scarf = b.dataset.id; saveGifts(s); paintHat(); return render(); }
       const r = dlg.getBoundingClientRect();
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();

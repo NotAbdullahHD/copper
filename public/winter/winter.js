@@ -167,22 +167,94 @@
 
   const hwAt = y => { const t = y < 22 ? 0 : y < 35 ? 1 : 2; return [2, 4, 6][t] + Math.floor((y - [8, 20, 32][t]) * .6); };
 
-  function tree(days, fresh) {
+  function tree(days, fresh, w, h) {   // w and h only for the share card, which draws it as a picture
     let s = '';
     for (let y = 8; y < 48; y++) {
       const hw = hwAt(y);
       s += `<rect x="${20 - hw}" y="${y}" width="${hw * 2}" height="1" fill="#2f7d4f"/><rect x="${20 - hw}" y="${y}" width="2" height="1" fill="#24633f"/>`;
     }
     s += '<rect x="18" y="48" width="4" height="6" fill="#6b4a2f"/>';
-    const star = days.includes(25) ? '#ffd45e' : '#3a3f46';
-    s += `<rect x="19" y="3" width="2" height="1" fill="${star}"/><rect x="18" y="4" width="4" height="1" fill="${star}"/>` +
-         `<rect x="17" y="5" width="6" height="1" fill="${star}"/><rect x="18" y="6" width="4" height="1" fill="${star}"/><rect x="19" y="7" width="2" height="1" fill="${star}"/>`;
+    const has = d => days.includes(d), full = days.length >= 25;
+    // the star stays stone grey until all 25 are open, then it burns and throws pixel sparks
+    const star = full ? '#ffd55e' : '#3a3f46';
+    s += `<g class="w-star${full ? ' lit' : ''}">` +
+      `<rect x="19" y="3" width="2" height="1" fill="${star}"/><rect x="18" y="4" width="4" height="1" fill="${star}"/>` +
+      `<rect x="17" y="5" width="6" height="1" fill="${star}"/><rect x="18" y="6" width="4" height="1" fill="${star}"/><rect x="19" y="7" width="2" height="1" fill="${star}"/></g>`;
+    if (full) for (const [i, [x, y]] of [[16, 2], [23, 3], [15, 6], [24, 7]].entries()) {
+      s += `<g class="w-spark" style="animation-delay:${(i * .3).toFixed(2)}s">` +
+        `<rect x="${x}" y="${y}" width="1" height="1" fill="#fff3cf"/>` +
+        `<rect x="${x - 1}" y="${y + 1}" width="3" height="1" fill="#ffd55e"/><rect x="${x}" y="${y - 1}" width="1" height="3" fill="#ffd55e"/></g>`;
+    }
+    // day 10: candy canes hooked over the branches
+    if (has(10)) for (const [x, y] of [[10, 31], [28, 27], [14, 40]]) {
+      s += `<rect x="${x}" y="${y}" width="2" height="6" fill="#f4f8fc"/>` +
+        `<rect x="${x}" y="${y + 1}" width="2" height="1" fill="#d9443f"/><rect x="${x}" y="${y + 3}" width="2" height="1" fill="#d9443f"/><rect x="${x}" y="${y + 5}" width="2" height="1" fill="#d9443f"/>` +
+        `<rect x="${x - 1}" y="${y - 1}" width="1" height="1" fill="#f4f8fc"/><rect x="${x - 2}" y="${y}" width="1" height="2" fill="#d9443f"/>`;
+    }
+    // day 15: a string of fairy lights down both edges, blinking out of step
+    if (has(15)) {
+      const cols = ['#ffe2a8', '#e5484d', '#7cc4f5', '#f4e285'];
+      let k = 0;
+      for (let y = 17; y <= 41; y += 5) {
+        const hw = Math.max(1, hwAt(y) - 1);
+        for (const x of [20 - hw, 20 + hw]) {
+          s += `<g class="w-fairy" style="animation-delay:${(k * .22).toFixed(2)}s">` +
+            `<rect x="${x - 1}" y="${y - 1}" width="4" height="4" fill="#ffe9c2" opacity=".14"/>` +
+            `<rect x="${x}" y="${y}" width="2" height="2" fill="${cols[k++ % 4]}"/></g>`;
+        }
+      }
+    }
+    // day 20: presents piled under the trunk
+    if (has(20)) {
+      const box = (x, y, bw, bh, c, ribbon) =>
+        `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" fill="${c}"/>` +
+        `<rect x="${x + (bw >> 1)}" y="${y}" width="1" height="${bh}" fill="${ribbon}"/>` +
+        `<rect x="${x}" y="${y + (bh >> 1)}" width="${bw}" height="1" fill="${ribbon}"/>`;
+      s += box(9, 47, 7, 6, '#c8343a', '#ffd45e') + box(23, 48, 7, 5, '#2f6f9f', '#e9f2fb') + box(17, 51, 4, 2, '#2f8f55', '#ffd45e');
+    }
     for (const d of days) {
       if (d > 24) continue;
       const k = ((d - 1) * 11) % 24, y = 16 + Math.round(k * 1.3), x = 20 + Math.round((((k * .618) % 1) - .5) * 2 * (hwAt(y) - 3));
       s += `<rect class="w-orn${d === fresh ? ' new' : ''}" x="${x}" y="${y}" width="2" height="2" fill="${ORN[k % 5]}"/>`;
     }
-    return `<svg viewBox="0 0 40 54" aria-hidden="true">${s}</svg>`;
+    // xmlns and shape-rendering are there for the share card, which turns this same string into a picture
+    const size = w && h ? ` width="${w}" height="${h}"` : '';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 54"${size} shape-rendering="crispEdges" aria-hidden="true">${s}</svg>`;
+  }
+
+  /* ---------- the share card: the same pixel tree on a canvas, no server, no upload ---------- */
+
+  const streakNow = () => { try { return Number(store.get('streak', 0)) || 0; } catch { return 0; } };
+
+  async function card(s) {   // -> a png blob of the tree and its stats, or null
+    const W = 720, H = 960, S = 10, TW = 40 * S, TH = 54 * S;   // 400 x 540 of pixel art
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;   // keep every pixel a hard square when the art is scaled up
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#16202c'); bg.addColorStop(.55, '#111a24'); bg.addColorStop(1, '#0a0e13');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 90; i++) {   // a sprinkle of snow behind the tree
+      const r = Math.random(), dot = r > .8 ? 3 : 2;
+      g.fillStyle = `rgba(222,236,250,${(.08 + r * .16).toFixed(2)})`;
+      g.fillRect(Math.round(Math.random() * W), Math.round(Math.random() * 700), dot, dot);
+    }
+    const img = new Image(), loaded = new Promise(res => { img.onload = () => res(true); img.onerror = () => res(false); });
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(tree(s.days, -1, TW, TH));
+    const fonts = document.fonts && document.fonts.ready ? document.fonts.ready.catch(() => {}) : Promise.resolve();
+    const ok = await loaded; await fonts;
+    if (ok) g.drawImage(img, (W - TW) / 2, 92, TW, TH);
+    const scarf = (SCARVES.find(x => x[0] === s.scarf) || SCARVES[0])[0];
+    g.textAlign = 'center';
+    g.fillStyle = '#f4f8fc'; g.font = '600 52px "DM Mono", ui-monospace, monospace';
+    g.fillText(s.days.length + ' of 25 opened', W / 2, 728);
+    g.fillStyle = '#9fb3c8'; g.font = '400 26px "DM Mono", ui-monospace, monospace';
+    g.fillText(scarf + ' scarf · ' + streakNow() + '-day streak', W / 2, 774);
+    g.fillStyle = '#c8b09a'; g.font = '600 23px "DM Mono", ui-monospace, monospace';
+    g.fillText('copper · advent ' + new Date().getFullYear(), W / 2, 848);
+    g.fillStyle = '#6e7b88'; g.font = '400 19px "DM Mono", ui-monospace, monospace';
+    g.fillText('copper.gghh.workers.dev', W / 2, 900);
+    return await new Promise(res => c.toBlob(res, 'image/png'));
   }
 
   function advent() {
@@ -213,6 +285,7 @@
       const msg = note ||
         (d === 0 ? 'The calendar opens on December 1.' :
          d === 26 ? 'The calendar is closed until next December.' :
+         n >= 25 ? 'All 25 opened. The star is lit.' :
          done ? (d === 25 ? 'That’s all 25. Merry Christmas.' : `Day ${d} is open. Day ${d + 1} opens tomorrow.`) :
          `Day ${d} is waiting.` + (late.length ? ` ${late.length} earlier ${late.length === 1 ? 'door is' : 'doors are'} still shut.` : ''));
       body.innerHTML = `<div class="w-adv"><div class="w-tree">${tree(s.days, fresh)}</div><div class="w-side">` +
@@ -221,7 +294,9 @@
         (late.length ? `<button class="w-catch" data-a="catch">open the ${late.length} missed ${late.length === 1 ? 'door' : 'doors'}</button>` : '') +
         `<div class="w-scarf"><span>scarf</span><div>${SCARVES.map(([id, c, , at]) =>
           `<button class="w-sw${s.scarf === id ? ' on' : ''}" data-a="scarf" data-id="${id}" style="--c:${c}" ` +
-          `${n >= at ? '' : 'disabled'} title="${n >= at ? id : 'unlocks after ' + at + ' gifts'}" aria-label="${id} scarf"></button>`).join('')}</div></div></div></div>`;
+          `${n >= at ? '' : 'disabled'} title="${n >= at ? id : 'unlocks after ' + at + ' gifts'}" aria-label="${id} scarf"></button>`).join('')}</div></div>` +
+        `<div class="w-share"><button data-a="copy">copy card</button><button data-a="save">save png</button></div>` +
+        `</div></div>`;
       refresh();
     }
 
@@ -246,11 +321,42 @@
         (after > before ? ' New scarf unlocked.' : ''));
     }
 
+    /* share my tree: a png drawn here in the page, copied or saved without any server */
+    let cardBlob = null, cardFor = '';
+    async function makeCard() {
+      const g = gifts(), key = g.days.join(',') + '|' + g.scarf;
+      if (cardBlob && cardFor === key) return cardBlob;
+      cardBlob = await card(g).catch(() => null); cardFor = key;
+      return cardBlob;
+    }
+    function saveCard(blob) {
+      const a = document.createElement('a'), url = URL.createObjectURL(blob);
+      a.href = url; a.download = 'copper-advent-' + new Date().getFullYear() + '.png';
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+    async function copyCard() {
+      const blob = await makeCard();
+      if (!blob) return say('could not make the card');
+      try {
+        if (!navigator.clipboard || !window.ClipboardItem) throw new Error('no clipboard');
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        say('tree card copied · paste it anywhere');
+      } catch { saveCard(blob); say('copying images is blocked here, so it was saved instead'); }
+    }
+    async function downloadCard() {
+      const blob = await makeCard();
+      if (!blob) return say('could not make the card');
+      saveCard(blob); say('tree card saved');
+    }
+
     dlg.addEventListener('click', e => {
       if (e.target.closest('#w-x')) return dlg.close();
       const b = e.target.closest('[data-a]');
       if (b && b.dataset.a === 'open') return open();
       if (b && b.dataset.a === 'catch') return catchUp();
+      if (b && b.dataset.a === 'copy') return copyCard();
+      if (b && b.dataset.a === 'save') return downloadCard();
       if (b && b.dataset.a === 'scarf') { const s = gifts(); s.scarf = b.dataset.id; saveGifts(s); paintHat(); return render(); }
       const r = dlg.getBoundingClientRect();
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();

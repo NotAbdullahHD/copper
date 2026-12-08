@@ -33,7 +33,16 @@ const fail=e=>{
   throw new Error(m||'something went wrong');
 };
 const ok=async p=>{const r=await p;if(r.error)fail(r.error);return r.data};
-const PUB='id,username,display_name,color,avatar,avatar_url,banner_url,pronouns,bio,role,created_at';
+const PUB_BASE='id,username,display_name,color,avatar,avatar_url,banner_url,pronouns,bio,role,created_at';
+// avatar_decoration is a newer column (supabase/chat-v6-profile.sql). Until that script has been run, everything
+// keeps working without it: the first request that mentions it fails, we notice, and fall back to the old list.
+let hasDeco=true;
+const pubCols=()=>hasDeco?PUB_BASE+',avatar_decoration':PUB_BASE;
+const noDeco=e=>hasDeco&&e&&/avatar_decoration/i.test(String(e.message||e.details||''))&&(hasDeco=false,true);
+const withPub=async make=>{ // make(cols) -> a Supabase query. Retries once without the new column.
+  let r=await make(pubCols());
+  if(r.error&&noDeco(r.error))r=await make(pubCols());
+  if(r.error)fail(r.error);return r.data};
 const MSG='id,channel_id,dm_id,user_id,content,gif_url,reply_to,deleted,edited_at,created_at,reactions(user_id,emoji),reply:messages!reply_to(id,user_id,content,deleted,gif_url)';
 const col=s=>s.dm?'dm_id':'channel_id',val=s=>s.dm||s.channel;
 const clean=r=>{ // reactions come back as a list of {user_id,emoji} (only the active ones)
@@ -47,7 +56,7 @@ window.ChatAPI={
     const {data:{session}}=await sb.auth.getSession();
     if(!session)return null;
     uid=session.user.id;
-    const p=await ok(sb.from('profiles').select(PUB).eq('id',uid).maybeSingle());
+    const p=await withPub(c=>sb.from('profiles').select(c).eq('id',uid).maybeSingle());
     if(!p){await sb.auth.signOut();uid=null;return null}   // leftover session from an account that no longer exists
     return p;
   },
@@ -79,7 +88,11 @@ window.ChatAPI={
     for(const b of ['avatars','banners']){ // remove uploaded images first (best effort), then the account
       try{const l=await sb.storage.from(b).list(uid);if(l.data&&l.data.length)await sb.storage.from(b).remove(l.data.map(f=>uid+'/'+f.name))}catch{}}
     await ok(sb.rpc('delete_me'));await sb.auth.signOut();uid=null},
-  updateProfile:p=>ok(sb.from('profiles').update({display_name:p.display_name,pronouns:p.pronouns||'',color:p.color,avatar:p.avatar,bio:p.bio||'',avatar_url:p.avatar_url||null,banner_url:p.banner_url||null}).eq('id',uid).select(PUB).single()),
+  get decorationsSaved(){return hasDeco},   // false until the v6 SQL script has been run
+  updateProfile:p=>withPub(c=>{
+    const row={display_name:p.display_name,pronouns:p.pronouns||'',color:p.color,avatar:p.avatar,bio:p.bio||'',avatar_url:p.avatar_url||null,banner_url:p.banner_url||null};
+    if(hasDeco)row.avatar_decoration=p.avatar_decoration||null;
+    return sb.from('profiles').update(row).eq('id',uid).select(c).single()}),
   async uploadImage(bucket,blob){ // bucket: 'avatars' | 'banners'. Files live in a folder named after you.
     const ext=blob.type==='image/webp'?'webp':blob.type==='image/png'?'png':'jpg',path=uid+'/'+Date.now()+'.'+ext;
     const r=await sb.storage.from(bucket).upload(path,blob,{contentType:blob.type,cacheControl:'31536000'});
@@ -91,11 +104,11 @@ window.ChatAPI={
   /* ----- structure + people ----- */
   categories:()=>ok(sb.from('categories').select('id,name,position').order('position')),
   channels:()=>ok(sb.from('channels').select('id,category_id,name,topic,position,read_rank,write_rank').order('position')),
-  members:()=>ok(sb.from('profiles').select(PUB).order('created_at').limit(1000)),
+  members:()=>withPub(c=>sb.from('profiles').select(c).order('created_at').limit(1000)),
 
   /* ----- messages (scope is {channel:id} or {dm:id}) ----- */
   async messages(scope,before){
-    let q=sb.from('messages').select(MSG).eq(col(scope),val(scope)).eq('reactions.active',true);
+    let q=sb.from('messages').select(MSG).eq(col(scope),val(scope)).eq('deleted',false).eq('reactions.active',true);
     if(before)q=q.lt('created_at',before);
     const d=await ok(q.order('created_at',{ascending:false}).limit(60));
     return d.reverse().map(clean);
@@ -113,7 +126,9 @@ window.ChatAPI={
   onScope(scope,cb){ // live messages and reactions of one channel or DM
     const f=col(scope)+'=eq.'+val(scope),key=(scope.dm?'dm-':'room-')+val(scope);
     const c=sb.channel(key)
-      .on('postgres_changes',{event:'*',schema:'public',table:'messages',filter:f},p=>{if(p.new&&p.new.id)cb({type:'message',row:p.new})})
+      .on('postgres_changes',{event:'*',schema:'public',table:'messages',filter:f},p=>{
+        if(p.new&&p.new.id)cb({type:'message',row:p.new});
+        else if(p.eventType==='DELETE'&&p.old&&p.old.id)cb({type:'gone',id:p.old.id})})
       .on('postgres_changes',{event:'*',schema:'public',table:'reactions',filter:f},p=>{if(p.new&&p.new.message_id)cb({type:'reaction',row:p.new})})
       .subscribe();
     return()=>sb.removeChannel(c);
@@ -129,7 +144,7 @@ window.ChatAPI={
     return()=>sb.removeChannel(c);
   },
   async recent(){ // a light look at the latest messages, to work out what is unread
-    const d=await ok(sb.from('messages').select('channel_id,user_id,content,created_at').not('channel_id','is',null).order('created_at',{ascending:false}).limit(400));
+    const d=await ok(sb.from('messages').select('channel_id,user_id,content,created_at').not('channel_id','is',null).eq('deleted',false).order('created_at',{ascending:false}).limit(400));
     return d||[];
   },
   typing(key,cb){ // "someone is typing" travels as a live signal only, nothing is stored

@@ -43,7 +43,7 @@ function card(g){
   const tile=document.createElement('span');tile.className='gtile';tile.setAttribute('aria-hidden','true');
   tile.textContent=initials(g.n);art.append(tile);
   iconInto(art,g);
-  if(g.tag){const t=document.createElement('span');t.className='gbadge';t.textContent=g.tag;art.append(t)}
+  if(g.tag==='hot'){const t=document.createElement('span');t.className='gbadge';t.textContent='hot';art.append(t)}
   const n=document.createElement('b');n.textContent=g.n;
   const s=document.createElement('small');s.textContent=g.own?'built in · by copper':g.cat;
   b.append(art,n,s);

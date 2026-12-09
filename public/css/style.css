@@ -752,28 +752,34 @@ dialog#st::backdrop{background:#000;backdrop-filter:none;-webkit-backdrop-filter
 #eng option:disabled{color:var(--muted);opacity:.5}
 
 /* ---------- game library ---------- */
-.g-grid{grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:14px}
+/* One quiet card: a single framed cover, the title, a small label. The hue only tints the panel a
+   little, so a game with no artwork reads as a calm monogram tile, not a loud gradient. */
+.g-grid{grid-template-columns:repeat(auto-fill,minmax(184px,1fr));gap:16px}
 .gcover{position:relative;width:100%;aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden;
-  border:1px solid var(--line);border-radius:6px;background:linear-gradient(145deg,hsl(var(--h,24) 46% 26%),hsl(var(--h,24) 62% 8%))}
+  border:1px solid var(--line);border-radius:9px;background:var(--bg);
+  transition:border-color .15s ease}
 .gcover::before{content:"";position:absolute;inset:0;
-  background:radial-gradient(120% 92% at 18% 0%,hsl(var(--h,24) 82% 58%/.34),transparent 62%)}
-.gcover::after{content:"";position:absolute;inset:0;opacity:.18;
-  background-image:linear-gradient(#0000 0 50%,#000 50% 100%);background-size:100% 4px}
-.gtile{position:relative;z-index:1;font:600 25px/1 var(--serif);letter-spacing:.06em;
-  color:color-mix(in srgb,var(--accent) 72%,#fff);text-shadow:0 3px 12px #000a}
-.gic{position:relative;z-index:1;display:none;max-width:74%;max-height:74%;object-fit:contain;border-radius:6px;
-  filter:drop-shadow(0 5px 12px #000a)}
+  background:radial-gradient(115% 95% at 50% -18%,hsl(var(--h,24) 40% 32%/.28),transparent 68%)}
+.gcover::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  box-shadow:inset 0 0 0 1px #ffffff0a}
+.gtile{position:relative;z-index:1;font:500 11px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;
+  color:color-mix(in srgb,var(--text) 40%,transparent)}
+.gic{position:relative;z-index:1;display:none;max-width:70%;max-height:70%;object-fit:contain;border-radius:6px}
 .gcover.has .gtile{display:none}
 .gcover.has .gic{display:block}
 .gcover.cover .gic{position:absolute;inset:0;max-width:none;max-height:none;width:100%;height:100%;
-  object-fit:cover;border-radius:0;filter:none}
-.gcover.cover::after{opacity:.09}
-.gbadge{position:absolute;z-index:2;top:6px;right:6px;padding:3px 6px;border-radius:4px;background:#0b0a09d9;
-  border:1px solid color-mix(in srgb,var(--accent) 50%,var(--line));color:var(--accent);
-  font:9.5px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase}
-.gcard{padding:9px;gap:7px}
-.gcard b{font:600 15px/1.25 var(--serif);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.gcard small{font-size:10.5px;letter-spacing:.02em}
+  object-fit:cover;border-radius:0}
+.gcover.cover::before{display:none}
+.gbadge{position:absolute;z-index:2;right:6px;bottom:6px;padding:2px 6px;border-radius:5px;
+  background:#0b0a09cc;color:#ded2c2;font:9px/1.35 var(--mono);letter-spacing:.09em;text-transform:uppercase}
+.gcard{padding:8px;gap:8px;border:1px solid transparent;border-radius:10px;background:transparent;
+  transition:background .15s ease,border-color .15s ease}
+.gcard:hover{transform:none;box-shadow:none;border-color:var(--line);
+  background:color-mix(in srgb,var(--surface) 55%,transparent)}
+.gcard:hover .gcover{border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.gcard:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.gcard b{font:600 14px/1.3 var(--serif);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.gcard small{font:10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .gp-empty{grid-column:1/-1;text-align:center;color:var(--muted);font:13px var(--mono);padding:46px 0}
 #gslot{position:relative}
 .gload{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:10px;

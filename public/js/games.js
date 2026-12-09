@@ -95,7 +95,13 @@ function playGame(name,u){
   };
   f.addEventListener('load',()=>{clearTimeout(gTimer);load.classList.add('gone')});
   if(viaProxy&&window.crossOriginIsolated){onProxy=true;f.src=viaProxy;tip.textContent='loading through copper…'}
-  else f.src=u;
+  else {
+    f.src=u;
+    /* A frame only shows the browser's own error page when a filter cuts the host, and that page
+       still fires load, so the frame cannot tell us it was blocked. Ask for the same address
+       without CORS and watch it fail instead: a refused connection is the one honest signal. */
+    if(viaProxy) fetch(u,{mode:'no-cors',cache:'no-store'}).catch(()=>{load.classList.remove('gone');useProxy()});
+  }
   $('#gslot').replaceChildren(load,f);
   // some of these pages take a while on first run; say so instead of showing a spinner forever
   const hint=()=>{if(!load.classList.contains('gone'))tip.textContent='still loading — big games take a minute the first time. if it stays black, use "new tab ↗" in the bar'};

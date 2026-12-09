@@ -81,11 +81,29 @@ function playGame(name,u){
   const f=document.createElement('iframe');
   f.allow='fullscreen; autoplay; gamepad; clipboard-write; pointer-lock';
   f.setAttribute('allowfullscreen','');f.title=name;
-  if(window.crossOriginIsolated)f.setAttribute('credentialless',''); // Copper's own server isolates the page; third-party games need this to load
+  /* A game page on somebody else's server can be blocked: a school filter can cut that host, and a
+     cross-origin isolated Copper page (the node server) cannot frame a document that does not ask
+     to be framed. Copper's own proxy answers both - it sends the embedder policy Copper needs and
+     it lives on Copper's worker - so the frame falls back to it when the direct one stays empty. */
+  const lite=String(window.COPPER_LITE||'').replace(/\/$/,'');
+  const viaProxy=/^https?:/i.test(u)&&lite?lite+'/p/'+u:'';
+  let onProxy=false;
+  const useProxy=()=>{
+    if(!viaProxy||onProxy)return false;
+    onProxy=true;tip.textContent='loading through copper…';clearTimeout(gTimer);
+    f.src=viaProxy;return true;
+  };
   f.addEventListener('load',()=>{clearTimeout(gTimer);load.classList.add('gone')});
-  f.src=u;$('#gslot').replaceChildren(load,f);
+  if(viaProxy&&window.crossOriginIsolated){onProxy=true;f.src=viaProxy;tip.textContent='loading through copper…'}
+  else f.src=u;
+  $('#gslot').replaceChildren(load,f);
   // some of these pages take a while on first run; say so instead of showing a spinner forever
-  gTimer=setTimeout(()=>{if(!load.classList.contains('gone'))tip.textContent='still loading — big games take a minute the first time. if it stays black, use "new tab ↗" in the bar'},25000);
+  const hint=()=>{if(!load.classList.contains('gone'))tip.textContent='still loading — big games take a minute the first time. if it stays black, use "new tab ↗" in the bar'};
+  gTimer=setTimeout(()=>{
+    if(load.classList.contains('gone'))return;
+    if(useProxy()){gTimer=setTimeout(hint,22000);return} // handler blocked the host: try Copper's own path
+    hint();
+  },9000);
 }
 function stopGame(){clearTimeout(gTimer);gp.classList.remove('playing');$('#gslot').replaceChildren();curGame=null}
 

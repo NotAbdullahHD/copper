@@ -42,8 +42,19 @@ function resetIdle(){
 ['pointerdown','keydown','wheel','focusin'].forEach(e=>addEventListener(e,resetIdle,{passive:true}));
 resetIdle();
 
-const DEFAULTS=[['YouTube','https://www.youtube.com'],['Discord','https://discord.com/app'],['GitHub','https://github.com'],['Wikipedia','https://en.wikipedia.org'],['Twitch','https://www.twitch.tv']];
+/* YouTube's TV page is the one that frames properly inside Copper (and the proxy asks YouTube
+   for it as a television), so the tile points there rather than at the desktop site. */
+const TV_YOUTUBE='https://www.youtube.com/tv';
+const DEFAULTS=[['YouTube',TV_YOUTUBE],['Discord','https://discord.com/app'],['GitHub','https://github.com'],['Wikipedia','https://en.wikipedia.org'],['Twitch','https://www.twitch.tv']];
 let links=store.get('links',DEFAULTS.map(([n,u])=>({n,u})));
+{ // a tile saved before this change still points at https://www.youtube.com; move it once
+  let moved=false;
+  const fix=links.map(l=>{
+    if(/^https?:\/\/(www\.|m\.)?youtube\.com\/?$/i.test(String(l.u||''))){moved=true;return {...l,u:TV_YOUTUBE}}
+    return l;
+  });
+  if(moved){links=fix;store.set('links',links)}
+}
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{return u}};
 function render(){
   const el=$('#tiles');el.textContent='';

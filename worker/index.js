@@ -84,6 +84,12 @@ function permitted(req, self) {
 const SEARCH_NAME = { ddg: 'DuckDuckGo', bing: 'Bing', brave: 'Brave', google: 'Google' };
 const SEARCH_ORDER = ['ddg', 'bing', 'brave', 'google'];
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+// YouTube's TV page answers only a television: any desktop user-agent is bounced to the normal
+// site before the app starts. Ask for it as a Samsung TV browser instead, and keep asking for
+// every request that belongs to that page, so the TV app does not fall back to the web player.
+const TV_UA = 'Mozilla/5.0 (SMART-TV; Linux; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/6.0 TV Safari/537.36';
+const TV_HOST = /(^|\.)youtube\.com$/i;
+const TV_PATH = /^\/tv(\/|$)/i;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plain = s => String(s || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]*>/g, ' ')
   .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'")
@@ -483,6 +489,8 @@ export default {
     const h = {};
     for (const [k, v] of req.headers) if (!DROP_REQ.test(k)) h[k] = v;
     h['user-agent'] = json ? 'copper-lite/' + VERSION : (req.headers.get('user-agent') || 'Mozilla/5.0');
+    if (TV_HOST.test(target.hostname) && (TV_PATH.test(target.pathname) || /\/tv(\/|$|\?|#)/.test(req.headers.get('referer') || '')))
+      h['user-agent'] = TV_UA;
     if (!h.accept) h.accept = '*/*';
     if (!h['accept-language']) h['accept-language'] = 'en';
     h.referer = upstreamReferer(req, target, self);

@@ -104,12 +104,7 @@ function playGame(name,u){
   }
   $('#gslot').replaceChildren(load,f);
   // some of these pages take a while on first run; say so instead of showing a spinner forever
-  const hint=()=>{if(!load.classList.contains('gone'))tip.textContent='still loading — big games take a minute the first time. if it stays black, use "new tab ↗" in the bar'};
-  gTimer=setTimeout(()=>{
-    if(load.classList.contains('gone'))return;
-    if(useProxy()){gTimer=setTimeout(hint,22000);return} // handler blocked the host: try Copper's own path
-    hint();
-  },9000);
+  gTimer=setTimeout(()=>{if(!load.classList.contains('gone'))tip.textContent='still loading — big games take a minute the first time. if it stays black, use "new tab ↗" in the bar'},25000);
 }
 function stopGame(){clearTimeout(gTimer);gp.classList.remove('playing');$('#gslot').replaceChildren();curGame=null}
 

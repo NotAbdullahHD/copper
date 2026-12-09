@@ -68,5 +68,9 @@ const GAMES=[
 ["Retro Bowl", "https://rawcdn.githack.com/sslightly/Html5-games/main/retro_bowl.html", "sports", 8, "", "football nfl", ""],
 ["Friday Night Funkin'", "https://rawcdn.githack.com/sslightly/Html5-games/main/friday_night_funkin.html", "arcade", 300, "", "fnf rhythm rap", ""],
 ["Sprunki", "https://rawcdn.githack.com/sslightly/Html5-games/main/sprunki.html", "arcade", 285, "", "incredibox music", ""],
-["Red Ball 4", "https://rawcdn.githack.com/sslightly/Html5-games/main/red_ball_4_vol__2.html", "arcade", 0, "", "redball platformer", ""]
+["Red Ball 4", "https://rawcdn.githack.com/sslightly/Html5-games/main/red_ball_4_vol__2.html", "arcade", 0, "", "redball platformer", ""],
+/* three more that read from another shelf, each on its own page */
+["Angry Birds", "https://bikesense.org/games/v1/gm/quasar/storage/html/angrybirds/index.html", "arcade", 6, "hot", "slingshot birds pigs", ""],
+["Battleships", "https://bikesense.org/games/v1/gm/selenite/battleships/index.html", "strategy", 205, "hot", "battleship navy sink fleet", ""],
+["Counter-Strike 1.6", "https://bikesense.org/games/v1/gm/quasar/storage/html/cs/index.html", "action", 28, "hot", "cs counterstrike half life shooter", ""]
 ];

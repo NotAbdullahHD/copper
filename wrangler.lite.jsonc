@@ -4,6 +4,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "copperlite",
+  // This worker lives in its own Cloudflare account, which is not the one `wrangler deploy` picks
+  // by default: without this line it asks the other account for copperlite and fails with
+  // "Authentication error [code: 10000]". Pinned here so the deploy needs no environment variable.
+  "account_id": "e199cf3b916074abc3f742bc644c2455",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-18",
   "observability": { "enabled": true }

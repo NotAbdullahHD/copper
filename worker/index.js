@@ -15,12 +15,25 @@ const ALLOWED = [
   'https://copper.vercel.app',         // vercel mirror
   'https://copper-start.surge.sh',     // surge mirror (npm run deploy:surge)
 ];
-const VERSION = 12; // bump when the browser side needs something new; Copper warns if your deployed copy is older
+const VERSION = 13; // bump when the browser side needs something new; Copper warns if your deployed copy is older
 const SKIP = /^(data:|javascript:|#|mailto:|tel:|blob:|about:)/i;
 
 // Every proxied site shares this worker's origin, so their cookies would land in one jar and
 // overwrite each other. Give each site's cookies a short tag from its host and hide the rest.
 const tagOf = host => 'c' + [...host].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(36) + '_';
+// A cookie set on .tiktok.com belongs to every tiktok.com subdomain, and the video CDN is one of
+// them: tagging cookies by the exact host hid the session from v16-webapp-prime.tiktok.com, which
+// answered 403 and left the player saying it could not play the video. Tag by the registrable
+// domain instead, so subdomains share what the site meant to share. The second-level suffixes in
+// the list are the ones common enough to matter (co.uk, com.au, ...).
+const BASE2 = /^(co|com|net|org|gov|edu|ac|or|ne|go|gob|mil|sch|gen|med|ltd|plc)\./i;
+function baseDomain(host) {
+  const p = String(host || '').toLowerCase().replace(/^\./, '').split('.');
+  if (p.length <= 2) return p.join('.');
+  const last2 = p.slice(-2).join('.');
+  if (BASE2.test(last2) && p.length >= 3) return p.slice(-3).join('.');
+  return last2;
+}
 
 // Which site does this request belong to? A page that navigates itself (location.href = '/inbox',
 // a reload after pushState) asks for a path on this worker's own origin, and the only thing left
@@ -29,7 +42,7 @@ function refererTarget(req, self) {
   try {
     const ref = new URL(req.headers.get('referer'));
     if (ref.origin !== self.origin) return null;
-    const u = ref.searchParams.get('url');
+    const u = ref.searchParams.get('url') || (ref.pathname.startsWith('/p/') ? ref.pathname.slice(3) + ref.search : null);
     if (!u) return null;
     const t = new URL(u);
     return /^https?:$/.test(t.protocol) ? t : null;
@@ -38,6 +51,19 @@ function refererTarget(req, self) {
 
 function refPk(req) {
   try { return new URL(req.headers.get('referer')).searchParams.get('pk'); } catch { return null; }
+}
+
+// The site has to see its own address as the referer, not Copper's. A proxied page's referer is
+// this worker with ?url=<the page>, so unwrap that; anything else falls back to the site root.
+function upstreamReferer(req, target, self) {
+  try {
+    const ref = new URL(req.headers.get('referer'));
+    if (ref.origin === self.origin) {
+      const u = ref.searchParams.get('url');
+      if (u && /^https?:/i.test(u)) return u;
+    }
+  } catch {}
+  return target.origin + '/';
 }
 
 function permitted(req, self) {
@@ -63,21 +89,57 @@ const plain = s => String(s || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[
   .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'")
   .replace(/\s+/g, ' ').trim();
 const siteOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+// Result links arrive wrapped (google /url?q=, ddg uddg=, bing ck/a, an outbound tracker) and
+// carrying campaign parameters. Both are what made two hits for the same page look like two pages.
+const TRACK = /^(utm_|fbclid$|gclid$|dclid$|msclkid$|yclid$|igshid$|mc_cid$|mc_eid$|_ga$|ref_src$|spm$|cmpid$)/i;
+const SEARCH_HOST = /^https?:\/\/([a-z0-9-]+\.)*(google\.[a-z.]+|bing\.com|duckduckgo\.com|brave\.com|search\.brave\.com)\//i;
+function unwrap(href) {
+  let u; try { u = new URL(String(href).replace(/&amp;/g, '&'), 'https://x.invalid'); } catch { return ''; }
+  for (const k of ['uddg', 'url', 'u', 'q', 'target', 'dest', 'redirect', 'redirect_url']) {
+    const v = u.searchParams.get(k);
+    if (v && /^https?:\/\//i.test(v)) return v;
+  }
+  if (/(^|\.)bing\.com$/i.test(u.hostname) && /^\/ck\/a/.test(u.pathname)) {
+    const b = u.searchParams.get('u') || '';
+    if (/^a1/i.test(b)) {
+      try {
+        const s = atob(b.slice(2).replace(/-/g, '+').replace(/_/g, '/'));
+        if (/^https?:\/\//i.test(s)) return s;
+      } catch {}
+    }
+  }
+  return u.href;
+}
+function canon(href) {
+  let u; try { u = new URL(href); } catch { return ''; }
+  if (!/^https?:$/.test(u.protocol)) return '';
+  u.hash = '';
+  for (const k of [...u.searchParams.keys()]) if (TRACK.test(k)) u.searchParams.delete(k);
+  u.hostname = u.hostname.toLowerCase();
+  return u.href;
+}
+// The same page reached with its parameters in a different order is one result, but the link itself
+// is left in the order the site gave: a signed or order-sensitive URL must still work.
+const dedupeKey = href => {
+  let u; try { u = new URL(canon(href)); } catch { return ''; }
+  u.searchParams.sort();
+  return u.href.replace(/\/index\.html$/i, '/').replace(/(.)\/$/, '$1').replace(/^(https?:\/\/)www\./i, '$1');
+};
 function usable(list) {
   const seen = new Set(), out = [];
   for (const r of list) {
-    if (!r || !r.title || !/^https?:\/\//i.test(r.url || '')) continue;
-    let u; try { u = new URL(r.url); } catch { continue; }
-    if (!/^https?:$/.test(u.protocol)) continue;
-    const k = u.href.replace(/#.*$/, '');
-    if (seen.has(k)) continue;
+    if (!r || !r.title) continue;
+    const href = canon(unwrap(r.url || ''));
+    if (!href || SEARCH_HOST.test(href)) continue;
+    const k = dedupeKey(href);
+    if (!k || seen.has(k)) continue;
     seen.add(k);
-    out.push({ title: r.title, url: u.href, snippet: r.snippet || '', site: siteOf(u.href) });
+    out.push({ title: String(r.title).slice(0, 200), url: href, snippet: String(r.snippet || '').slice(0, 400), site: siteOf(href) });
   }
   return out;
 }
-async function bingSearch(q) {
-  const r = await fetch('https://www.bing.com/search?format=rss&count=20&q=' + encodeURIComponent(q), { headers: { 'user-agent': UA, 'accept-language': 'en' } });
+async function bingSearch(q, signal) {
+  const r = await fetch('https://www.bing.com/search?format=rss&count=30&q=' + encodeURIComponent(q) + '&setlang=en&cc=us', { headers: { 'user-agent': UA, 'accept-language': 'en' }, signal });
   if (!r.ok) throw new Error('bing ' + r.status);
   const xml = await r.text(), out = [];
   for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
@@ -86,8 +148,8 @@ async function bingSearch(q) {
   }
   return usable(out);
 }
-async function braveSearch(q) {
-  const r = await fetch('https://search.brave.com/search?q=' + encodeURIComponent(q) + '&source=web', { headers: { 'user-agent': UA, 'accept-language': 'en', accept: 'text/html' } });
+async function braveSearch(q, signal) {
+  const r = await fetch('https://search.brave.com/search?q=' + encodeURIComponent(q) + '&source=web', { headers: { 'user-agent': UA, 'accept-language': 'en', accept: 'text/html' }, signal });
   if (!r.ok) throw new Error('brave ' + r.status);
   const html = await r.text();
   if (/Just a moment|Enable JavaScript/i.test(html) && !/search-snippet-title/.test(html)) throw new Error('brave wants JavaScript');
@@ -105,9 +167,9 @@ async function braveSearch(q) {
   }
   return usable(out);
 }
-async function ddgSearch(q) {
+async function ddgSearch(q, signal) {
   const r = await fetch('https://html.duckduckgo.com/html/', {
-    method: 'POST', body: 'q=' + encodeURIComponent(q),
+    method: 'POST', body: 'q=' + encodeURIComponent(q), signal,
     headers: { 'user-agent': UA, 'accept-language': 'en', 'content-type': 'application/x-www-form-urlencoded' },
   });
   const html = await r.text();
@@ -123,8 +185,8 @@ async function ddgSearch(q) {
   }
   return usable(out);
 }
-async function googleSearch(q) {
-  const r = await fetch('https://www.google.com/search?q=' + encodeURIComponent(q) + '&num=20&hl=en', { headers: { 'user-agent': UA, 'accept-language': 'en', accept: 'text/html' } });
+async function googleSearch(q, signal) {
+  const r = await fetch('https://www.google.com/search?q=' + encodeURIComponent(q) + '&num=20&hl=en', { headers: { 'user-agent': UA, 'accept-language': 'en', accept: 'text/html' }, signal });
   const html = await r.text();
   if (!/\/url\?q=/.test(html)) throw new Error('google asks every server request for JavaScript');
   const out = [], re = /<a[^>]+href="\/url\?q=([^"&]+)[^"]*"[^>]*>([\s\S]*?)<\/a>/g;
@@ -133,17 +195,49 @@ async function googleSearch(q) {
   return usable(out);
 }
 const ASK = { bing: bingSearch, brave: braveSearch, ddg: ddgSearch, google: googleSearch };
+// Every engine is asked at once with a hard deadline, then the answers are merged. One slow or
+// blocked engine used to cost the whole search four requests in a row; now the worst case is a
+// single 5s wait, and a page that two engines agree on outranks one that only a single engine
+// mentioned. The engine that was picked still leads the merge.
+const ASK_MS = 5000;
+const ENGINE_WEIGHT = { bing: 1, ddg: 1, brave: 0.95, google: 0.8 };
+function askEngine(e, q) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ASK_MS);
+  const kill = () => clearTimeout(timer);
+  return ASK[e](q, ctl.signal).then(v => { kill(); return v; }, err => { kill(); throw err; });
+}
+function whyOf(err) {
+  const m = String(err && err.message || err || 'failed');
+  return /abort/i.test(m) ? 'timed out' : m.slice(0, 80);
+}
 async function findResults(q, asked) {
   const order = [asked, ...SEARCH_ORDER.filter(e => e !== asked)];
-  const tried = [];
-  for (const e of order) {
-    try {
-      const list = await ASK[e](q);
-      if (list.length) return { engine: e, results: list.slice(0, 20), tried };
-      tried.push({ e, why: 'no results' });
-    } catch (err) { tried.push({ e, why: String(err && err.message || err) }); }
+  const settled = await Promise.allSettled(order.map(e => askEngine(e, q)));
+  const tried = [], answered = [];
+  settled.forEach((r, i) => {
+    if (r.status === 'fulfilled' && r.value.length) answered.push({ e: order[i], list: r.value });
+    else tried.push({ e: order[i], why: r.status === 'fulfilled' ? 'no results' : whyOf(r.reason) });
+  });
+  if (!answered.length) return { engine: null, results: [], tried, sources: [] };
+  const byKey = new Map();
+  for (const { e, list } of answered) {
+    const weight = ENGINE_WEIGHT[e] || 1;
+    list.forEach((r, i) => {
+      const k = dedupeKey(r.url);
+      if (!k) return;
+      const score = weight / Math.pow(i + 1, 0.6) + (e === asked ? 0.4 : 0);
+      const hit = byKey.get(k);
+      if (!hit) return byKey.set(k, { title: r.title, url: r.url, snippet: r.snippet, site: r.site, score, engines: new Set([e]) });
+      hit.score += score;
+      hit.engines.add(e);
+      if (!hit.snippet && r.snippet) hit.snippet = r.snippet;
+      if (r.title.length > hit.title.length && r.title.length < 140) hit.title = r.title;
+    });
   }
-  return { engine: null, results: [], tried };
+  const results = [...byKey.values()].sort((a, b) => b.score - a.score).slice(0, 20)
+    .map(h => ({ title: h.title, url: h.url, snippet: h.snippet, site: h.site }));
+  return { engine: answered[0].e, results, tried, sources: answered.map(a => a.e) };
 }
 function searchHtml(q, asked, found) {
   const chips = SEARCH_ORDER.map(e => `<a class="chip${e === asked ? ' on' : ''}" href="/search?q=${encodeURIComponent(q)}&e=${e}">${SEARCH_NAME[e]}</a>`).join('');
@@ -152,8 +246,7 @@ function searchHtml(q, asked, found) {
     <h3>${esc(r.title)}</h3>
     ${r.snippet ? `<p>${esc(r.snippet)}</p>` : ''}
   </a>`).join('');
-  const note = found.engine && found.engine !== asked
-    ? `<p class="note">${esc(SEARCH_NAME[asked])} won't answer Copper's server, so these are ${esc(SEARCH_NAME[found.engine])} results.</p>` : '';
+  const note = found.note ? `<p class="note">${esc(found.note)}</p>` : '';
   const empty = found.results.length ? rows : `<div class="empty"><b>no results</b><p>${esc(found.tried.map(t => SEARCH_NAME[t.e] + ': ' + t.why).join(' · '))}</p></div>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(q)} · copper search</title><style>
@@ -238,9 +331,13 @@ async function searchRoute(req, self, ctx) {
   const hit = await cache.match(ck);
   if (hit) return new Response(hit.body, { headers: { ...cors, 'content-type': type } });
   const found = await findResults(q, asked);
+  const sources = (found.sources || []).map(e => SEARCH_NAME[e]);
+  found.note = !found.engine ? ''
+    : found.engine !== asked ? `${SEARCH_NAME[asked]} won't answer Copper's server, so these are ${SEARCH_NAME[found.engine]} results.`
+    : sources.length > 1 ? `merged from ${sources.join(' · ')}` : '';
   const body = json
-    ? JSON.stringify({ q, asked, engine: found.engine, fellBack: !!found.engine && found.engine !== asked, results: found.results, tried: found.tried,
-        note: found.engine && found.engine !== asked ? `${SEARCH_NAME[asked]} won't answer Copper's server, so these are ${SEARCH_NAME[found.engine]} results.` : '' })
+    ? JSON.stringify({ q, asked, engine: found.engine, fellBack: !!found.engine && found.engine !== asked, sources: found.sources || [],
+        results: found.results, tried: found.tried, note: found.note })
     : searchHtml(q, asked, found);
   const res = new Response(body, { headers: { ...cors, 'content-type': type } });
   if (found.results.length) ctx.waitUntil(cache.put(ck, res.clone()));
@@ -320,7 +417,10 @@ export default {
     // as an empty blocked frame that never finished loading instead of the reason.
     const cors = { 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin',
       'cross-origin-embedder-policy': 'credentialless' };
-    const raw = self.searchParams.get('url');
+    let raw = self.searchParams.get('url');
+    if (!raw && self.pathname.startsWith('/p/')) {
+      try { const t = new URL(self.pathname.slice(3) + self.search); if (/^https?:$/.test(t.protocol)) raw = t.href; } catch {}
+    }
     if (self.pathname === '/search') return searchRoute(req, self, ctx);
     if (self.pathname === '/mg' || self.pathname === '/mg/img') return mangaRoute(req, self, ctx);
     if (self.pathname === '/wm') return watchmode(self, req, env || {}, ctx);
@@ -358,16 +458,35 @@ export default {
 
     const P = self.origin;
     const pk = (self.searchParams.get('pk') || '').slice(0, 20);
-    const px = u => `${P}/?url=${encodeURIComponent(u)}${pk ? '&pk=' + encodeURIComponent(pk) : ''}`;
+    const enc = u => String(u).replace(/%/g, '%25').replace(/&/g, '%26').replace(/#/g, '%23').replace(/\+/g, '%2B');
+    // Two forms, same meaning. Without a query the address keeps the site's path visible
+    // (/p/https://youtube.com/s/_/js/...), which loaders that inspect their own script URL need;
+    // anything carrying a query stays in ?url= form where it cannot be misread.
+    const px = u => {
+      let a; try { a = new URL(u); } catch { return u; }
+      if (!a.search) return `${P}/p/${a.href}${pk ? '?pk=' + encodeURIComponent(pk) : ''}`;
+      return `${P}/?url=${enc(a.href)}${pk ? '&pk=' + encodeURIComponent(pk) : ''}`;
+    };
     const abs = v => { try { return v && !SKIP.test(v.trim()) ? new URL(v.trim(), target).href : null; } catch { return null; } };
     const rw = v => { const a = abs(v); return a ? px(a) : v; };
 
-    const ck = tagOf(target.hostname);
+    const ck = tagOf(baseDomain(target.hostname));
     // Data APIs (the manga lists) challenge anything that looks like a browser coming from a
     // datacenter, so those calls go out as our own client rather than with the visitor's user-agent.
     const json = (req.headers.get('accept') || '').includes('application/json');
-    const h = { 'user-agent': json ? 'copper-lite/' + VERSION : (req.headers.get('user-agent') || 'Mozilla/5.0'), accept: req.headers.get('accept') || '*/*',
-      'accept-language': req.headers.get('accept-language') || 'en', referer: target.origin + '/' };
+    // Pass the request through the way the site's own page would send it. Sites decide whether a
+    // request is real from custom headers (authorization, x-csrf-token, x-requested-with), the
+    // Origin/Referer pair and the sec-fetch-* set; forwarding only a handful of them is exactly
+    // what makes a sign-in or an age gate answer "not eligible". Only headers describing Copper's
+    // own origin are rebuilt, and hop-by-hop ones are dropped.
+    const DROP_REQ = /^(host|connection|keep-alive|proxy-|te|trailer|transfer-encoding|upgrade|cookie|origin|referer|accept-encoding|content-length|cf-|cdn-loop|x-forwarded-|x-real-ip|true-client-ip)/i;
+    const h = {};
+    for (const [k, v] of req.headers) if (!DROP_REQ.test(k)) h[k] = v;
+    h['user-agent'] = json ? 'copper-lite/' + VERSION : (req.headers.get('user-agent') || 'Mozilla/5.0');
+    if (!h.accept) h.accept = '*/*';
+    if (!h['accept-language']) h['accept-language'] = 'en';
+    h.referer = upstreamReferer(req, target, self);
+    if (!/^(GET|HEAD)$/i.test(req.method)) h.origin = target.origin;
     // Only this site's cookies go back to this site.
     const cookieIn = (req.headers.get('cookie') || '').split(';').map(c => c.trim())
       .filter(c => c.startsWith(ck)).map(c => c.slice(ck.length)).join('; ');
@@ -444,9 +563,9 @@ export default {
     const srcset = { element(el) { const v = el.getAttribute('srcset'); if (v) el.setAttribute('srcset', v.split(',').map(p => { const [u, ...r] = p.trim().split(/\s+/); return [rw(u), ...r].join(' '); }).join(', ')); } };
     const strip = names => ({ element(el) { names.forEach(n => el.removeAttribute(n)); } });
 
-    const inject = `<script>(()=>{const P=${JSON.stringify(P)},T=${JSON.stringify(target.href)},K=${JSON.stringify(pk)},CK=${JSON.stringify(tagOf(target.hostname))},SX=K?'&pk='+encodeURIComponent(K):'';
+    const inject = `<script>(()=>{const P=${JSON.stringify(P)},T=${JSON.stringify(target.href)},K=${JSON.stringify(pk)},CK=${JSON.stringify(tagOf(baseDomain(target.hostname)))},SX=K?'&pk='+encodeURIComponent(K):'';
 document.addEventListener('keydown',e=>{if(K&&e.key===K&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();parent.postMessage({copperPanic:1},'*')}},true);
-const R=u=>{try{if(typeof u!=='string')u=String(u);const a=new URL(u,T);if(a.origin===P||!/^https?:/.test(a.protocol))return u;return P+'/?url='+encodeURIComponent(a.href)+SX}catch{return u}};
+const R=u=>{try{if(typeof u!=='string')u=String(u);const a=new URL(u,T);if(a.origin===P||!/^https?:/.test(a.protocol))return u;if(a.search)return P+'/?url='+encodeURIComponent(a.href)+SX;return P+'/p/'+a.href+(K?'?pk='+encodeURIComponent(K):'')}catch{return u}};
 const f=window.fetch;window.fetch=(i,o)=>f(i instanceof Request?new Request(R(i.url),i):R(i),o);
 const x=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u,...r){return x.call(this,m,R(u),...r)};
 const wo=window.open;window.open=(u,...r)=>wo(u?R(u):u,...r);
@@ -454,13 +573,40 @@ addEventListener('message',e=>{if(parent!==window&&e.source===parent&&e.data&&e.
 const say=()=>{if(parent!==window)parent.postMessage({copperPage:{u:T,t:document.title}},'*')};
 document.addEventListener('DOMContentLoaded',say);addEventListener('load',say);
 const ifd=Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype,'src');if(ifd&&ifd.set)Object.defineProperty(HTMLIFrameElement.prototype,'src',{get:ifd.get,set(v){ifd.set.call(this,v?R(v):v)},configurable:true});
-const sa=Element.prototype.setAttribute;Element.prototype.setAttribute=function(n,v){return sa.call(this,n,this instanceof HTMLIFrameElement&&n==='src'&&v?R(v):v)};
+// A player assigns video.src (and source.src) in JavaScript long after the page loaded, so the
+// HTML rewriter never sees the URL: it went straight to the site's CDN, which answered an error
+// page instead of media and showed "we're having trouble playing this video". Rewriting the
+// property puts the media request back through the worker, cookies and range requests included.
+const msp=el=>{try{const d=Object.getOwnPropertyDescriptor(el.prototype,'src');if(d&&d.set)Object.defineProperty(el.prototype,'src',{get:d.get,set(v){d.set.call(this,v?R(v):v)},configurable:true})}catch{}};
+msp(HTMLMediaElement);if(typeof HTMLSourceElement!=='undefined')msp(HTMLSourceElement);if(typeof HTMLTrackElement!=='undefined')msp(HTMLTrackElement);
+// Images and beacons built in JavaScript are how a site checks that its cookie is there (TikTok
+// asks /ttwid/check/ with an image). Unrewritten, that check hit the worker's own root, 404'd, and
+// the site decided the session was never established.
+msp(HTMLImageElement);
+const sb=navigator.sendBeacon&&navigator.sendBeacon.bind(navigator);if(sb)navigator.sendBeacon=(u,d)=>sb(R(u),d);
+// The rest of the runtime surface: scripts and stylesheets the page appends, form actions it
+// changes, responsive images it builds, and event streams. Each of these used to reach the site
+// directly and either fail CORS or leave the proxy.
+msp(HTMLScriptElement);
+try{const lh=Object.getOwnPropertyDescriptor(HTMLLinkElement.prototype,'href');if(lh&&lh.set)Object.defineProperty(HTMLLinkElement.prototype,'href',{get:lh.get,set(v){lh.set.call(this,v?R(v):v)},configurable:true})}catch{}
+try{const fa=Object.getOwnPropertyDescriptor(HTMLFormElement.prototype,'action');if(fa&&fa.set)Object.defineProperty(HTMLFormElement.prototype,'action',{get:fa.get,set(v){fa.set.call(this,v?R(v):v)},configurable:true})}catch{}
+try{const ssd=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'srcset');if(ssd&&ssd.set)Object.defineProperty(HTMLImageElement.prototype,'srcset',{get:ssd.get,set(v){ssd.set.call(this,v?String(v).split(',').map(function(q){var a=q.trim().split(' ');a[0]=R(a[0]);return a.join(' ')}).join(', '):v)},configurable:true})}catch{}
+// Web Workers are how editors and games offload work (Scratch's editor builds one for image
+// loading). An unrewritten worker URL resolves against the worker's origin, is blocked or 404s,
+// and the app silently never mounts.
+const WK=window.Worker;
+if(WK){const W2=function(u,o){let q=u;try{if(u instanceof URL)q=u.href;if(typeof q==='string')q=R(q)}catch{};return new WK(q,o)};W2.prototype=WK.prototype;window.Worker=W2}
+const SWK=window.SharedWorker;
+if(SWK){const S2=function(u,o){let q=u;try{if(u instanceof URL)q=u.href;if(typeof q==='string')q=R(q)}catch{};return new SWK(q,o)};S2.prototype=SWK.prototype;window.SharedWorker=S2}
+const ES=window.EventSource;if(ES){const E2=function(u,c){return new ES(R(u),c)};E2.prototype=ES.prototype;E2.CONNECTING=0;E2.OPEN=1;E2.CLOSED=2;window.EventSource=E2}
+const sa=Element.prototype.setAttribute;Element.prototype.setAttribute=function(n,v){const media=n==='src'&&v&&(this instanceof HTMLIFrameElement||this instanceof HTMLMediaElement||(typeof HTMLSourceElement!=='undefined'&&this instanceof HTMLSourceElement)||(typeof HTMLTrackElement!=='undefined'&&this instanceof HTMLTrackElement));return sa.call(this,n,media?R(v):v)};
 ['pushState','replaceState'].forEach(k=>{const o=history[k];history[k]=function(s,t,u){try{return o.call(this,s,t,u==null?u:R(String(u)))}catch{try{return o.call(this,s,t)}catch{}}}});const go=u=>location.href=R(u);
 try{if(navigator.serviceWorker)navigator.serviceWorker.register=()=>Promise.reject(new Error('Copper: no service workers inside a proxied page'))}catch{}
 const dc=Object.getOwnPropertyDescriptor(Document.prototype,'cookie');
+const setck=v=>{const i=v.indexOf('=');if(i<=0)return;const ps=v.split(';'),keep=ps.slice(1).map(a=>a.trim()).filter(a=>/^(expires|max-age)=/i.test(a));dc.set.call(document,CK+ps[0].trim()+(keep.length?'; '+keep.join('; '):'')+'; Path=/; SameSite=None; Secure')};
 if(dc&&dc.get&&dc.set)try{Object.defineProperty(document,'cookie',{configurable:true,
   get(){return (dc.get.call(document)||'').split(';').map(s=>s.trim()).filter(s=>s.startsWith(CK)).map(s=>s.slice(CK.length)).join('; ')},
-  set(v){const i=v.indexOf('=');if(i>0)dc.set.call(document,CK+v.slice(0,i).trim()+v.slice(i))}})}catch{}
+  set(v){setck(v)}})}catch{}
 const WS=window.WebSocket;
 if(WS){const W2=function(u,p){let q=u;try{const a=new URL(u,T);if(a.origin!==P)q=P.replace(/^http/,'ws')+'/?url='+encodeURIComponent(a.protocol.replace('http','ws')+'//'+a.host+a.pathname+a.search)+SX}catch{}
   return p===undefined?new WS(q):new WS(q,p)};

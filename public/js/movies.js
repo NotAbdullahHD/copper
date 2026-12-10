@@ -44,7 +44,7 @@ const mvp=$('#mvp'),mvpSel=$('#mvp-sel'),mvpTitle=$('#mvp-t'),mvpV=$('#mvp-v'),m
   mvpLoad=$('#mvp-load'),mvpPlay=$('#mvp-play'),mvpBack=$('#mvp-back'),mvpFwd=$('#mvp-fwd'),
   mvpSeek=$('#mvp-seek'),mvpCur=$('#mvp-cur'),mvpDur=$('#mvp-dur'),
   mvpMute=$('#mvp-mute'),mvpVol=$('#mvp-vol'),mvpCC=$('#mvp-cc'),mvpCCL=$('#mvp-ccl'),
-  mvpFS=$('#mvp-fs'),mvpPip=$('#mvp-pip'),mvpX=$('#mvp-x');
+  mvpFS=$('#mvp-fs'),mvpPip=$('#mvp-pip'),mvpX=$('#mvp-x'),mvpAlt=$('#mvp-alt');
 
 const MVICON={
   play:'<svg viewBox="0 0 24 24"><path d="M8 5.1v13.8L19 12z"/></svg>',
@@ -99,8 +99,12 @@ const mvQuiet=()=>{mvpLoad.hidden=true};
    the scrapers behind the api come and go: a title can answer with one dead
    VidRock link and nothing else. Rather than stop at "no working server",
    open the same film in an embed player that does its own scraping. */
-const MVEMBED='https://vidlink.pro/';
-let mEmbed=null;
+/* two players that scrape for themselves, in case the api has nothing */
+const MVEMBEDS=[
+  {id:'vidlink',name:'VidLink',src:p=>'https://vidlink.pro/'+(p.type==='tv'?'tv/'+p.id+'/'+p.season+'/'+p.episode:'movie/'+p.id)},
+  {id:'vidfast',name:'VidFast',src:p=>'https://vidfast.vc/'+(p.type==='tv'?'tv/'+p.id+'/'+p.season+'/'+p.episode:'movie/'+p.id)}
+];
+let mEmbedPick=Math.max(0,MVEMBEDS.findIndex(b=>b.id===store.get('mvembed','vidlink'))),mEmbed=null;
 function mvEmbedKill(){
   if(mEmbed){mEmbed.remove();mEmbed=null}
   mvp.classList.remove('embed');
@@ -109,9 +113,11 @@ function mvEmbed(reason){
   const p={...mPlay};
   if(!p.id)return mvStuck(mvMiss());
   mvEmbedKill();
+  const pick=MVEMBEDS[mEmbedPick]||MVEMBEDS[0];
   const f=document.createElement('iframe');
   f.className='mvp-embed';
-  f.src=p.type==='tv'?MVEMBED+'tv/'+p.id+'/'+p.season+'/'+p.episode:MVEMBED+'movie/'+p.id;
+  f.src=pick.src(p);
+  mvpAlt.textContent=pick.name;
   f.title=mvpTitle.textContent||'player';
   f.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';
   f.setAttribute('allowfullscreen','');
@@ -404,6 +410,11 @@ mvpSel.onchange=()=>{
   mvStart(i,mvpV.currentTime||0);
 };
 mvpX.onclick=mvClosePlayer;
+mvpAlt.onclick=()=>{
+  mEmbedPick=(mEmbedPick+1)%MVEMBEDS.length;
+  store.set('mvembed',MVEMBEDS[mEmbedPick].id);
+  if(mEmbed)mvEmbed('opening '+MVEMBEDS[mEmbedPick].name+'…');
+};
 mvpPlay.onclick=()=>{mvpV.paused?mvpV.play().catch(()=>{}):mvpV.pause()};
 mvpBack.onclick=()=>mvJump(-10);
 mvpFwd.onclick=()=>mvJump(10);

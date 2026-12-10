@@ -38,7 +38,7 @@ async function tmdb(path){
    first, and this player opens them in turn until one really plays. Each
    candidate is tried two ways — through the api's relay, which adds CORS and the
    referer the host wants, and straight from the host, which is the only way when
-   the host blocks the relay's network. A fatal error, a dead source or twelve
+   the host blocks the relay's network. A fatal error, a dead source or eight
    seconds without a picture moves to the next candidate by itself. */
 const mvp=$('#mvp'),mvpSel=$('#mvp-sel'),mvpTitle=$('#mvp-t'),mvpV=$('#mvp-v'),mvpBox=$('#mvp-box'),
   mvpLoad=$('#mvp-load'),mvpPlay=$('#mvp-play'),mvpBack=$('#mvp-back'),mvpFwd=$('#mvp-fwd'),
@@ -295,7 +295,7 @@ function mvOpen(url,isFile,token,at){
     }else{
       mHls=new Hls({
         enableWorker:true,maxBufferLength:30,maxMaxBufferLength:60,
-        manifestLoadingTimeOut:8000,manifestLoadingMaxRetry:0,levelLoadingMaxRetry:1,fragLoadingMaxRetry:1
+        manifestLoadingTimeOut:6000,manifestLoadingMaxRetry:0,levelLoadingMaxRetry:1,fragLoadingMaxRetry:1
       });
       mHls.on(Hls.Events.MANIFEST_PARSED,()=>{
         mvBuildSubs();mvApplySubs();
@@ -308,7 +308,7 @@ function mvOpen(url,isFile,token,at){
       mHls.loadSource(url);mHls.attachMedia(mvpV);
     }
     // A host that neither answers nor fails would hold the whole player up.
-    mWatch=setTimeout(()=>done(false),12000);
+    mWatch=setTimeout(()=>done(false),8000);
   });
 }
 

@@ -40,7 +40,7 @@ async function tmdb(path){
    referer the host wants, and straight from the host, which is the only way when
    the host blocks the relay's network. A fatal error, a dead source or twelve
    seconds without a picture moves to the next candidate by itself. */
-const mvp=$('#mvp'),mvpSel=$('#mvp-sel'),mvpTitle=$('#mvp-t'),mvpV=$('#mvp-v'),
+const mvp=$('#mvp'),mvpSel=$('#mvp-sel'),mvpTitle=$('#mvp-t'),mvpV=$('#mvp-v'),mvpBox=$('#mvp-box'),
   mvpLoad=$('#mvp-load'),mvpPlay=$('#mvp-play'),mvpBack=$('#mvp-back'),mvpFwd=$('#mvp-fwd'),
   mvpSeek=$('#mvp-seek'),mvpCur=$('#mvp-cur'),mvpDur=$('#mvp-dur'),
   mvpMute=$('#mvp-mute'),mvpVol=$('#mvp-vol'),mvpCC=$('#mvp-cc'),mvpCCL=$('#mvp-ccl'),
@@ -90,10 +90,39 @@ function mvStuck(text){
   mvpLoad.innerHTML='<span class="mvp-ico">'+MVICON.retry+'</span><p class="mvp-note"></p>'+
     '<button class="mvp-again" type="button">try every server again</button>';
   mvpLoad.querySelector('.mvp-note').textContent=text;
-  mvpLoad.querySelector('.mvp-again').onclick=()=>{mBad.clear();mvReload()};
+  mvpLoad.querySelector('.mvp-again').onclick=()=>{mBad.clear();mvEmbedKill();mvReload()};
   mvpLoad.hidden=false;
 }
 const mvQuiet=()=>{mvpLoad.hidden=true};
+
+/* ---- the backup player ---------------------------------------------------
+   the scrapers behind the api come and go: a title can answer with one dead
+   VidRock link and nothing else. Rather than stop at "no working server",
+   open the same film in an embed player that does its own scraping. */
+const MVEMBED='https://vidlink.pro/';
+let mEmbed=null;
+function mvEmbedKill(){
+  if(mEmbed){mEmbed.remove();mEmbed=null}
+  mvp.classList.remove('embed');
+}
+function mvEmbed(reason){
+  const p={...mPlay};
+  if(!p.id)return mvStuck(mvMiss());
+  mvEmbedKill();
+  const f=document.createElement('iframe');
+  f.className='mvp-embed';
+  f.src=p.type==='tv'?MVEMBED+'tv/'+p.id+'/'+p.season+'/'+p.episode:MVEMBED+'movie/'+p.id;
+  f.title=mvpTitle.textContent||'player';
+  f.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';
+  f.setAttribute('allowfullscreen','');
+  f.referrerPolicy='origin';
+  mvpBox.append(f);
+  mEmbed=f;
+  mvp.classList.add('embed');
+  mStreams=[];mLabels=[];mPick=-1;mvpSel.replaceChildren();
+  mvNote(reason||'no server we could reach — playing through the backup player');
+  setTimeout(()=>{if(mEmbed===f)mvQuiet()},4000);
+}
 
 function mvDetach(){
   clearTimeout(mWatch);mWatch=null;
@@ -104,6 +133,7 @@ function mvDetach(){
 function mvUnload(){
   mToken++;mResumeAt=0;
   mvDetach();
+  mvEmbedKill();
   mSub='-1';mvpCC.setAttribute('aria-pressed','false');mvpCCL.hidden=true;
   mvpSeek.value='0';mvpSeek.style.setProperty('--p','0%');
   mvpCur.textContent='0:00';mvpDur.textContent='0:00';
@@ -286,6 +316,7 @@ function mvOpen(url,isFile,token,at){
 async function mvStart(index,at=0){
   const token=++mToken;
   mvDetach();
+  mvEmbedKill();
   mPick=index;
   const stream=mStreams[index];
   if(!stream)return mvStuck('couldn\'t find a working server for this film');
@@ -320,7 +351,7 @@ async function mvStart(index,at=0){
     if(token!==mToken)return;
     return mvStart(fallback,at);
   }
-  mvStuck(mvMiss());
+  mvEmbed(mvMiss());
 }
 
 async function mvReload(){
@@ -331,7 +362,7 @@ async function mvReload(){
   try{
     mStreams=await mvPlayerStreams(p.type,p.id,p.season,p.episode,true);
     if(!mStreams.length)mStreams=await mvBrowserServers(p.type,p.id,p.season,p.episode);
-    if(!mStreams.length)return mvStuck(p.type==='tv'?'no server has this episode right now':'no server has this film right now');
+    if(!mStreams.length)return mvEmbed('no server listed this one — playing through the backup player');
     mvLabelStreams(mStreams);mvFillSelect();
     mvStart(0);
     mvMoreServers();
@@ -349,7 +380,7 @@ async function mvOpenItem(type,id,title,season,episode){
     let apiDown=false;
     try{mStreams=await mvPlayerStreams(type,id,season,episode)}catch{apiDown=true}
     if(!mStreams.length)mStreams=await mvBrowserServers(type,id,season,episode);
-    if(!mStreams.length)return mvStuck(apiDown?'the movies api did not answer':type==='tv'?'no server has this episode right now':'no server has this film right now');
+    if(!mStreams.length)return mvEmbed(apiDown?'the movies api did not answer — playing through the backup player':'no server listed this one — playing through the backup player');
     mvLabelStreams(mStreams);mvFillSelect();
     /* a remembered server first, and the spot we stopped at last time */
     const want=store.get('mvsrc',''),index=Math.max(0,mLabels.indexOf(want));
@@ -360,7 +391,7 @@ async function mvOpenItem(type,id,title,season,episode){
 }
 const mvPlayMovie=(id,title)=>mvOpenItem('movie',id,title);
 const mvPlayEpisode=(id,season,episode,title)=>mvOpenItem('tv',id,title,season,episode);
-function mvClosePlayer(){mvp.classList.remove('on','idle');mvUnload();mvQuiet();mPlay={type:'movie',id:null,season:null,episode:null};mStreams=[];mLabels=[];mPick=-1;mBad.clear()}
+function mvClosePlayer(){mvp.classList.remove('on','idle','embed');mvUnload();mvQuiet();mPlay={type:'movie',id:null,season:null,episode:null};mStreams=[];mLabels=[];mPick=-1;mBad.clear()}
 
 /* ---- controls ----------------------------------------------------------- */
 const mvSeekTo=t=>{if(Number.isFinite(mvpV.duration))mvpV.currentTime=Math.min(mvpV.duration,Math.max(0,t))};

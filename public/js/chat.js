@@ -9,8 +9,13 @@ const BOT='00000000-0000-0000-0000-00000000c0b0';
 const QUICK=['👍','😂','🔥','👀','🎉','💀','😮','🧡'];
 /* avatar decorations: an animated frame around a picture. To add one: drop the png in public/img/deco/, add it here,
    and add a ".ad-<id>{background-image:url(../img/deco/<id>.png)}" line in style.css. Its id is what gets saved in the profile. */
-const DECOS=[{id:'',name:'none'},{id:'nebula',name:'nebula',fresh:true}];
+const DECOS=[{id:'',name:'none'},{id:'nebula',name:'nebula'},{id:'eye',name:'eye',fresh:true}];
+/* profile effects: an animated layer over the banner of your profile card (ids match ".fx-<id>" in chat-fx.css) */
+const FX=[{id:'',name:'none'},{id:'drift',name:'nebula drift',fresh:true},{id:'watcher',name:'the watcher',fresh:true}];
+const localFx=()=>{try{return localStorage.getItem('copper.chat.fx')||''}catch{return''}};
 const localDeco=()=>{try{return localStorage.getItem('copper.chat.deco')||''}catch{return''}};
+const fxOf=p=>{if(!p)return'';if(p.profile_decoration!=null)return p.profile_decoration;return me&&p.id===me.id&&!ChatAPI.effectsSaved?localFx():''};
+const fxLayer=id=>{const f=el('div','fx fx-'+id);f.append(el('i','fx-a'),el('i','fx-b'),el('i','fx-c'));return f};
 // the decoration someone wears. Until supabase/chat-v6-profile.sql has been run it is kept on this device (and only you see it)
 const decoOf=p=>{if(!p)return'';if(p.avatar_decoration!=null)return p.avatar_decoration;return me&&p.id===me.id&&!ChatAPI.decorationsSaved?localDeco():''};
 const RESERVED=['admin','mod','moderator','owner','copper','system','staff','support','everyone','here','helper','bot','copperbot'];
@@ -67,7 +72,7 @@ function avatar(p,size=32){ // a picture, or a picture inside an animated decora
   if(typeof p==='string')p={avatar:p};
   const base=baseAvatar(p,size),d=DECOS.find(x=>x.id&&x.id===decoOf(p));
   if(!d)return base;
-  const w=el('span','ad');w.style.setProperty('--s',size+'px');w.append(base,el('i','ad-ring ad-'+d.id));return w}
+  const w=el('span','ad dec-'+d.id);w.style.setProperty('--s',size+'px');w.append(base,el('i','ad-ring ad-'+d.id));return w}
 function avatarDot(p,size=30){const w=el('span','pa');w.append(avatar(p,size));if(online.has(p.id)){w.append(el('i','pd'))}return w}
 function roleBadge(role){
   if(role==='bot'){const s=el('span','rbot','bot');s.title='bot';return s}
@@ -219,6 +224,7 @@ function profileCard(p,live){
   const c=el('div','pc'),top=el('div','pc-banner');
   if(p.banner_url){const i=new Image();i.src=p.banner_url;i.alt='';i.referrerPolicy='no-referrer';i.onerror=()=>i.remove();top.append(i)}
   else top.style.background=`linear-gradient(135deg,${p.color},${p.color}66 55%,${p.color}22)`;
+  const fx=FX.find(x=>x.id&&x.id===fxOf(p));if(fx)top.append(fxLayer(fx.id));
   const av=el('div','pc-av');av.append(avatarDot(p,76));
   const body=el('div','pc-body'),nm=el('div','pc-name');nm.append(nameEl(p));
   const rb=roleBadge(p.role);if(rb)nm.append(rb);
@@ -268,7 +274,7 @@ async function renderAccount(box){
   drawAccountPanel(box);
 }
 function drawAccountPanel(box){
-  const v={display_name:me.display_name,pronouns:me.pronouns||'',bio:me.bio||'',color:me.color,avatar:me.avatar,avatar_url:me.avatar_url||null,banner_url:me.banner_url||null,avatar_decoration:decoOf(me)};
+  const v={display_name:me.display_name,pronouns:me.pronouns||'',bio:me.bio||'',color:me.color,avatar:me.avatar,avatar_url:me.avatar_url||null,banner_url:me.banner_url||null,avatar_decoration:decoOf(me),profile_decoration:fxOf(me)};
   const base={...v};                    // what is saved right now, to know when something changed
   const pend={avatar:null,banner:null};   // a new image (Blob) or 'remove'
   const row=(label,hint,...ctl)=>{const r=el('div','set ac'),l=el('div','ac-l');l.append(el('b','',label));if(hint)l.append(el('small','',hint));const c=el('div','ac-c');c.append(...ctl);r.append(l,c);return r};
@@ -279,7 +285,7 @@ function drawAccountPanel(box){
   const cnt=el('small','ac-cnt','');
   const sw=el('div','swatches');COLORS.forEach(c=>{const b=el('button','sw');b.type='button';b.style.background=c;b.title=c;b.onclick=()=>{v.color=c;refresh()};sw.append(b)});
   const gl=el('div','swatches');AV.forEach(a=>{const b=el('button','sw av');b.type='button';b.title=a[0]+' golem';b.append(avatar({avatar:a[0]},26));b.onclick=()=>{v.avatar=a[0];v.avatar_url=null;pend.avatar=me.avatar_url?'remove':null;refresh()};gl.append(b)});
-  const dc=el('div','deco-grid');
+  const dc=el('div','deco-grid'),fxg=el('div','deco-grid');
   const pick=(kind,w,h)=>{const f=el('input');f.type='file';f.accept='image/png,image/jpeg,image/webp,image/gif';f.hidden=true;
     f.onchange=async()=>{const file=f.files[0];f.value='';if(!file)return;
       try{const blob=await cropImage(file,w,h);pend[kind]=blob;const u=URL.createObjectURL(blob);accUrls.push(u);v[kind+'_url']=u;refresh()}catch(e){toast(e.message,3000)}};
@@ -293,10 +299,12 @@ function drawAccountPanel(box){
   const bioRow=row('about me','A few words about you, up to 190 characters.');bioRow.classList.add('stack');bioRow.append(bio,cnt);
   const avCtl=el('div','ac-col');avCtl.append(avUp,gl);
   const decoNote=ChatAPI.decorationsSaved===false?'Only you can see it until the owner runs chat-v6-profile.sql in Supabase.':'An animated frame around your picture. Everyone sees it.';
+  const wide=r=>{r.classList.add('stack','wide');return r};   // the picker takes the full width under its label
+  const fxNote=ChatAPI.effectsSaved===false?'Only you can see it until the owner runs chat-v7-effects.sql in Supabase.':'An animated layer over your banner. Everyone sees it when they open your profile.';
   form.append(row('display name','Shown above your username.',dn),row('pronouns','Optional.',pr),bioRow,row('name color','Your name in chat and the color of your banner.',sw),
-    row('profile picture','Cropped to a square. Or pick a golem.',avCtl),row('avatar decoration',decoNote,dc),row('banner','Cropped to a wide 3:1 strip.',bnUp),err,dirtyBar);
+    row('profile picture','Cropped to a square. Or pick a golem.',avCtl),wide(row('avatar decoration',decoNote,dc)),wide(row('profile effect',fxNote,fxg)),row('banner','Cropped to a wide 3:1 strip.',bnUp),err,dirtyBar);
   const isDirty=()=>dn.value.trim()!==base.display_name||pr.value.trim()!==base.pronouns||bio.value.trim()!==base.bio||v.color!==base.color||v.avatar!==base.avatar||
-    (v.avatar_decoration||'')!==(base.avatar_decoration||'')||!!pend.avatar||!!pend.banner;
+    (v.avatar_decoration||'')!==(base.avatar_decoration||'')||(v.profile_decoration||'')!==(base.profile_decoration||'')||!!pend.avatar||!!pend.banner;
   const live=()=>({...me,...v,display_name:dn.value.trim()||'your name',pronouns:pr.value.trim(),bio:bio.value.trim()});
   let mpName=null,mpText=null,card=null;
   const words=()=>{ // typing only changes words: keep the avatar (and its animation) untouched
@@ -310,6 +318,9 @@ function drawAccountPanel(box){
     dc.replaceChildren(...DECOS.map(d=>{const b=el('button','deco-tile'+((v.avatar_decoration||'')===d.id?' on':''));b.type='button';b.title=d.name;
       b.append(avatar({id:me.id,avatar:v.avatar,avatar_url:v.avatar_url,avatar_decoration:d.id},44),el('small','',d.name));
       if(d.fresh)b.append(el('em','ntag','new'));b.onclick=()=>{v.avatar_decoration=d.id;refresh()};return b}));
+    fxg.replaceChildren(...FX.map(d=>{const b=el('button','deco-tile fx-tile'+((v.profile_decoration||'')===d.id?' on':''));b.type='button';b.title=d.name;
+      const pv=el('span','fx-prev');pv.style.background=`linear-gradient(135deg,${v.color},${v.color}66 55%,${v.color}22)`;if(d.id)pv.append(fxLayer(d.id));
+      b.append(pv,el('small','',d.name));if(d.fresh)b.append(el('em','ntag','new'));b.onclick=()=>{v.profile_decoration=d.id;refresh()};return b}));
     const l=live();card=profileCard(l,true);
     const bn=card.querySelector('.pc-banner'),avw=card.querySelector('.pc-av');   // click the picture or the banner to change it, like on Discord
     const ob=el('button','pc-edit bn');ob.type='button';ob.append(icon('camera','ico',14),el('span','','change banner'));ob.onclick=()=>bnUp.pick();bn.append(ob);
@@ -327,13 +338,14 @@ function drawAccountPanel(box){
       let au=me.avatar_url||null,bu=me.banner_url||null;const old=[];
       if(pend.avatar instanceof Blob){old.push(au);au=await ChatAPI.uploadImage('avatars',pend.avatar)}else if(pend.avatar==='remove'){old.push(au);au=null}
       if(pend.banner instanceof Blob){old.push(bu);bu=await ChatAPI.uploadImage('banners',pend.banner)}else if(pend.banner==='remove'){old.push(bu);bu=null}
-      me=await ChatAPI.updateProfile({display_name:name,pronouns:pr.value.trim(),bio:bio.value.trim(),color:v.color,avatar:v.avatar,avatar_url:au,banner_url:bu,avatar_decoration:v.avatar_decoration||null});
+      me=await ChatAPI.updateProfile({display_name:name,pronouns:pr.value.trim(),bio:bio.value.trim(),color:v.color,avatar:v.avatar,avatar_url:au,banner_url:bu,avatar_decoration:v.avatar_decoration||null,profile_decoration:v.profile_decoration||null});
       if(!ChatAPI.decorationsSaved){try{localStorage.setItem('copper.chat.deco',v.avatar_decoration||'')}catch{}}   // v6 script not run yet: keep it on this device
+      if(!ChatAPI.effectsSaved){try{localStorage.setItem('copper.chat.fx',v.profile_decoration||'')}catch{}}
       old.filter(Boolean).forEach(u=>ChatAPI.removeImage(u).catch(()=>{}));
       people.set(me.id,me);peopleVer++;accWelcome=false;
       if(chb.querySelector('.cl-left')){renderLeft();renderMembers();renderMsgs()}
       pend.avatar=pend.banner=null;
-      Object.assign(base,{display_name:me.display_name,pronouns:me.pronouns||'',bio:me.bio||'',color:me.color,avatar:me.avatar,avatar_url:me.avatar_url||null,banner_url:me.banner_url||null,avatar_decoration:decoOf(me)});
+      Object.assign(base,{display_name:me.display_name,pronouns:me.pronouns||'',bio:me.bio||'',color:me.color,avatar:me.avatar,avatar_url:me.avatar_url||null,banner_url:me.banner_url||null,avatar_decoration:decoOf(me),profile_decoration:fxOf(me)});
       Object.assign(v,base);dn.value=base.display_name;toast('profile saved');refresh();
     }catch(x){err.textContent=x.message}finally{save.disabled=false;save.textContent='save changes'}};
 
@@ -415,14 +427,19 @@ const seenKey=()=>'copper.chat.seen.'+(me&&me.id);
 function loadSeen(){try{return JSON.parse(localStorage.getItem(seenKey())||'{}')||{}}catch{return{}}}
 function saveSeen(){try{localStorage.setItem(seenKey(),JSON.stringify(seen))}catch{}}
 function markSeen(id){seen[id]=new Date().toISOString();unread.delete(id);mentions.delete(id);saveSeen()}
-const mentionsMe=t=>!!(me&&t&&new RegExp('(^|[^a-z0-9_])@'+me.username+'(?![a-z0-9_])','i').test(t));
+/* @everyone: only admins and the owner can use it, and it only pings in channels (never in DMs). The check is made by the one who reads
+   the message, from the sender's role in the database, so nobody can fake it by typing it. Change the number to let mods use it too (3). */
+const EVERYONE_RANK=4,EVERY=/(^|[^a-z0-9_])@everyone(?![a-z0-9_])/i;
+const canEveryone=p=>!!p&&rank(p.role)>=EVERYONE_RANK;
+const pingsEveryone=(t,uid,inChannel)=>!!(inChannel&&t&&EVERY.test(t)&&canEveryone(people.get(uid)));
+const mentionsMe=(t,uid,inChannel)=>!!(me&&t&&(new RegExp('(^|[^a-z0-9_])@'+me.username+'(?![a-z0-9_])','i').test(t)||pingsEveryone(t,uid,inChannel)));
 async function loadUnread(){
   seen=loadSeen();unread.clear();mentions.clear();
   const now=new Date().toISOString();let fresh=false;
   chans.forEach(k=>{if(!seen[k.id]){seen[k.id]=now;fresh=true}});   // a channel you have never opened starts out read
   const rows=await ChatAPI.recent().catch(()=>[]);
   rows.forEach(r=>{if(r.user_id===me.id)return;const at=seen[r.channel_id];if(!at||new Date(r.created_at)<=new Date(at))return;
-    unread.set(r.channel_id,(unread.get(r.channel_id)||0)+1);if(mentionsMe(r.content))mentions.set(r.channel_id,(mentions.get(r.channel_id)||0)+1)});
+    unread.set(r.channel_id,(unread.get(r.channel_id)||0)+1);if(mentionsMe(r.content,r.user_id,true))mentions.set(r.channel_id,(mentions.get(r.channel_id)||0)+1)});
   if(fresh)saveSeen();
 }
 async function onAny(r){
@@ -430,10 +447,11 @@ async function onAny(r){
   if(cur&&cur.t==='channel'&&cur.c.id===r.channel_id)return;
   const k=chans.find(c=>c.id===r.channel_id);if(!k)return;
   unread.set(k.id,(unread.get(k.id)||0)+1);
-  if(mentionsMe(r.content)){
+  if(!people.has(r.user_id)&&EVERY.test(r.content||''))await refreshPeople().catch(()=>{});
+  if(mentionsMe(r.content,r.user_id,true)){
     mentions.set(k.id,(mentions.get(k.id)||0)+1);
     if(!people.has(r.user_id))await refreshPeople().catch(()=>{});
-    toast(prof(r.user_id).display_name+' mentioned you in #'+k.name,3000);
+    toast(prof(r.user_id).display_name+(pingsEveryone(r.content,r.user_id,true)?' pinged everyone in #':' mentioned you in #')+k.name,4000);
   }
   renderLeft();
 }
@@ -559,15 +577,16 @@ function mentionCheck(inp){
   const pos=inp.selectionStart??inp.value.length,m=/(^|[^a-z0-9_])@([a-z0-9_]{0,20})$/i.exec(inp.value.slice(0,pos));
   if(!m)return closeMent();
   const q=m[2].toLowerCase(),start=pos-m[2].length-1;
-  const items=[...people.values()].filter(p=>p.id!==me.id&&(p.username.includes(q)||p.display_name.toLowerCase().includes(q)))
-    .sort((a,b)=>(b.username.startsWith(q)-a.username.startsWith(q))||(online.has(b.id)-online.has(a.id))||a.username.localeCompare(b.username)).slice(0,6);
+  const all=cur.t==='channel'&&canEveryone(me)&&'everyone'.startsWith(q)?[{id:'@everyone',username:'everyone',display_name:'everyone',color:'var(--accent)',role:'member',special:true}]:[];
+  const items=[...all,...[...people.values()].filter(p=>p.id!==me.id&&(p.username.includes(q)||p.display_name.toLowerCase().includes(q)))
+    .sort((a,b)=>(b.username.startsWith(q)-a.username.startsWith(q))||(online.has(b.id)-online.has(a.id))||a.username.localeCompare(b.username)).slice(0,6)];
   if(!items.length)return closeMent();
   ment={items,i:0,start,end:pos};drawMent();
 }
 function drawMent(){
   const chat=bar('.cl-chat');if(!chat||!ment)return;
   let pop=chat.querySelector('.cl-ment');if(!pop){pop=el('div','cl-ment');chat.append(pop)}
-  pop.replaceChildren(...ment.items.map((p,i)=>{const b=el('button',i===ment.i?'on':'');b.type='button';b.append(avatarDot(p,22),nameEl(p),el('small','','@'+p.username));
+  pop.replaceChildren(...ment.items.map((p,i)=>{const b=el('button',i===ment.i?'on':'');b.type='button';b.append(p.special?icon('mega','ico',20):avatarDot(p,22),nameEl(p),el('small','',p.special?'notify every member':'@'+p.username));
     b.onmousedown=e=>{e.preventDefault();pickMent(p)};return b}));
 }
 function closeMent(){ment=null;const p=document.querySelector('.cl-ment');if(p)p.remove()}
@@ -671,14 +690,16 @@ function linkify(text,node){ // only staff-written text in staff-only channels g
   node.append(text.slice(last));
 }
 /* small bits of formatting: **bold** *italic* ~~strike~~ `code` ||spoiler|| > quote @mention. Built with the DOM, never HTML. */
-function rich(text,node,links){
+function rich(text,node,links,all){
   const put=(h,s)=>links?linkify(s,h):h.append(s);
   const re=/`([^`\n]+)`|\*\*([^*\n]+)\*\*|~~([^~\n]+)~~|\|\|([^|\n]+)\|\||\*([^*\n]+)\*|@([a-z0-9_]{3,20})(?![a-z0-9_])/gi;
   const inline=(ln,host)=>{let last=0,m;re.lastIndex=0;
     while((m=re.exec(ln))){
       const i=m.index;let n=null;
-      if(m[6]!=null){const p=/[a-z0-9_]/i.test(ln[i-1]||'')?null:byName(m[6]);if(!p)continue;
-        n=el('span','mn'+(p.id===me.id?' me':''),'@'+p.display_name);n.onclick=()=>profilePopup(p.id)}
+      if(m[6]!=null){const lone=!/[a-z0-9_]/i.test(ln[i-1]||'');
+        if(lone&&all&&m[6].toLowerCase()==='everyone'){n=el('span','mn all','@everyone');n.title='pings every member'}
+        else{const p=lone?byName(m[6]):null;if(!p)continue;
+          n=el('span','mn'+(p.id===me.id?' me':''),'@'+p.display_name);n.onclick=()=>profilePopup(p.id)}}
       else if(m[1]!=null)n=el('code','',m[1]);
       else if(m[2]!=null)n=el('strong','',m[2]);
       else if(m[3]!=null)n=el('s','',m[3]);
@@ -695,8 +716,8 @@ function rich(text,node,links){
 }
 const STAFF_CHIP={owner:'owner',admin:'admin',mod:'mod'};
 function msgEl(m,prev){
-  const p=prof(m.user_id),mine=m.user_id===me.id,pinged=!mine&&mentionsMe(m.content),same=isSame(m,prev);
-  const row=el('div','cm'+(same?' same':'')+(!same&&decoOf(p)?' dec':'')+(p.role==='bot'?' bot':'')+(pinged?' ping':''));row.dataset.id=m.id;
+  const p=prof(m.user_id),mine=m.user_id===me.id,pinged=!mine&&mentionsMe(m.content,m.user_id,!!m.channel_id),same=isSame(m,prev),all=pingsEveryone(m.content,m.user_id,!!m.channel_id);
+  const row=el('div','cm'+(same?' same':'')+(!same&&decoOf(p)?' dec':'')+(p.role==='bot'?' bot':'')+(pinged?' ping':'')+(all?' all':''));row.dataset.id=m.id;
   if(entering.delete(m.id)){row.classList.add('in');setTimeout(()=>row.classList.remove('in'),420)}
   if(!same){const a=avatar(p,38);a.onclick=()=>profilePopup(m.user_id);row.append(a)}
   else row.append(el('span','cm-ht',new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})));
@@ -720,7 +741,7 @@ function msgEl(m,prev){
   }else{
     if(m.content){
       const t=el('div','cm-t');
-      rich(m.content,t,cur&&cur.t==='channel'&&cur.c.write_rank>=3&&rank(p.role)>=3);
+      rich(m.content,t,cur&&cur.t==='channel'&&cur.c.write_rank>=3&&rank(p.role)>=3,all);
       if(m.edited_at)t.append(Object.assign(el('small','edited',' (edited)'),{title:'edited '+timeOf(m.edited_at)}));
       body.append(t);
     }
@@ -781,7 +802,11 @@ function renderReply(){
 }
 async function send(gifUrl){
   closePanel();closeMent();
-  const inp=$('#ch-in'),text=gifUrl?'':inp.value.trim();if((!text&&!gifUrl)||inp.disabled||!cur||cur.t==='friends')return;inp.disabled=true;
+  const inp=$('#ch-in'),text=gifUrl?'':inp.value.trim();if((!text&&!gifUrl)||inp.disabled||!cur||cur.t==='friends')return;
+  if(!gifUrl&&cur.t==='channel'&&canEveryone(me)&&EVERY.test(text)){ // a ping to everyone is easy to send by accident, so ask once
+    const n=[...people.values()].filter(p=>p.role!=='bot').length;
+    if(!await ask({title:'ping everyone?',text:'This notifies all '+n+' members who open this chat.',ok:'send ping'})){inp.focus();return}}
+  inp.disabled=true;
   try{const r=await ChatAPI.send(sc(),text,replyTo&&replyTo.id,gifUrl);if(!gifUrl){inp.value='';inp.style.height='auto';bar('.cl-count').textContent='';bar('.cl-box').classList.remove('has')}
     replyTo=null;renderReply();lastTyping=0;
     if(r&&!msgs.some(m=>m.id===r.id)){msgs.push(r);entering.add(r.id);renderMsgs('smooth')}

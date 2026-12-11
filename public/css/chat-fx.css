@@ -1,0 +1,54 @@
+/* chat v7: the eye avatar decoration, profile effects (an animated layer over the banner), and the @everyone ping.
+   Kept in its own file, loaded after style.css. */
+
+/* ---------- avatar decoration: eye ----------
+   the picture sits in the socket. The eyelids close now and then and the picture glances left and right */
+.ad .ad-eye{width:calc(var(--s)*1.9);height:calc(var(--s)*1.9);margin:calc(var(--s)*-.95) 0 0 calc(var(--s)*-.95);
+  background-image:url(../img/deco/eye.png);animation:eyeBlink 7s ease-in-out infinite}
+.ad .ad-eye::after{content:none}
+.dec-eye::before{display:none}
+.dec-eye>.cav{animation:eyeLook 7s ease-in-out infinite}
+@keyframes eyeBlink{0%,90%,100%{transform:scaleY(1)}93%{transform:scaleY(.07)}96%{transform:scaleY(1)}}
+@keyframes eyeLook{
+  0%{transform:translateX(0) scaleY(1)}20%{transform:translateX(-8%) scaleY(1)}45%{transform:translateX(7%) scaleY(1)}70%{transform:translateX(-3%) scaleY(1)}
+  90%{transform:translateX(0) scaleY(1)}93%{transform:translateX(0) scaleY(.07)}96%{transform:translateX(0) scaleY(1)}100%{transform:translateX(0) scaleY(1)}}
+.cm.dec:has(.dec-eye){padding-top:12px;padding-bottom:12px}
+@media(prefers-reduced-motion:reduce){.ad .ad-eye,.dec-eye>.cav{animation:none}}
+
+/* ---------- profile effects ---------- */
+.pc-banner,.fx-prev{container-type:size}
+.pc-edit{z-index:3}
+.fx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.fx i{position:absolute;display:block}
+.fx-prev{position:relative;display:block;width:132px;height:68px;border-radius:8px;overflow:hidden}
+.fx-tile{padding:10px 10px 10px}.fx-tile small{margin-top:2px}
+@keyframes fxSpin{to{transform:rotate(360deg)}}
+@keyframes fxSpinR{to{transform:rotate(-360deg)}}
+
+/* nebula drift: the swirl turns slowly behind the right side of the banner, with a few specks */
+.fx-drift .fx-a{right:-34cqh;top:-80cqh;width:260cqh;height:260cqh;background:url(../img/deco/nebula.png) center/contain no-repeat;animation:fxSpin 46s linear infinite;opacity:.9}
+.fx-drift .fx-b{right:60cqh;bottom:-120cqh;width:220cqh;height:220cqh;background:url(../img/deco/nebula.png) center/contain no-repeat;animation:fxSpinR 60s linear infinite;opacity:.5;mix-blend-mode:screen}
+.fx-drift .fx-c{right:0;top:0;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.8;animation:fxTwinkle 3.2s ease-in-out infinite alternate;
+  box-shadow:-22px 18px #fff,-70px 62px #cfc2ff,-118px 14px #fff,-160px 78px #9fe9ff,-210px 30px #fff,-262px 70px #d9b8ff,-41px 90px #9fe9ff,-96px 40px #fff,-190px 92px #fff,-300px 22px #cfc2ff}
+@keyframes fxTwinkle{from{opacity:.25}to{opacity:1}}
+
+/* the watcher: an eye in the corner of the banner. The pupil wanders, the lids close now and then */
+.fx-watcher .fx-a{right:7%;top:50%;width:112cqh;height:112cqh;margin-top:-56cqh;z-index:2;background:url(../img/deco/eye.png) center/contain no-repeat;animation:fxLid 8s ease-in-out infinite}
+.fx-watcher .fx-b{right:calc(7% + 39cqh);top:50%;width:34cqh;height:34cqh;margin-top:-17cqh;z-index:1;border-radius:50%;
+  background:radial-gradient(circle at 34% 32%,#fff 0 9%,#16130f 11% 58%,#000 100%);animation:fxGaze 8s ease-in-out infinite}
+.fx-watcher .fx-c{inset:0;z-index:0;background:linear-gradient(90deg,transparent 35%,#0000008c)}
+@keyframes fxLid{0%,88%,100%{transform:scaleY(1)}91%{transform:scaleY(.07)}94%{transform:scaleY(1)}}
+@keyframes fxGaze{0%{transform:translate(0,0) scaleY(1)}18%{transform:translate(-10cqh,-3cqh) scaleY(1)}42%{transform:translate(9cqh,2cqh) scaleY(1)}66%{transform:translate(-4cqh,4cqh) scaleY(1)}
+  88%{transform:translate(0,0) scaleY(1)}91%{transform:translate(0,0) scaleY(.07)}94%{transform:translate(0,0) scaleY(1)}100%{transform:translate(0,0) scaleY(1)}}
+@media(prefers-reduced-motion:reduce){.fx i{animation:none!important}}
+
+/* ---------- @everyone ---------- */
+.mn.all{background:color-mix(in srgb,var(--accent) 26%,transparent);color:var(--accent);border-radius:4px;padding:0 4px;font-weight:600;cursor:default}
+.cm.all.ping{background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:inset 3px 0 var(--accent)}
+.cm.all.ping:hover{background:color-mix(in srgb,var(--accent) 17%,transparent)}
+.cl-ment .ico{width:22px;height:22px;display:grid;place-items:center;color:var(--accent)}
+
+/* pickers for decorations and effects use the full row */
+.ac.wide .ac-c{width:100%;align-items:stretch}
+.ac.wide .deco-grid{justify-content:flex-start}
+.ntag{z-index:5}

@@ -36,12 +36,12 @@ const ok=async p=>{const r=await p;if(r.error)fail(r.error);return r.data};
 const PUB_BASE='id,username,display_name,color,avatar,avatar_url,banner_url,pronouns,bio,role,created_at';
 // avatar_decoration is a newer column (supabase/chat-v6-profile.sql). Until that script has been run, everything
 // keeps working without it: the first request that mentions it fails, we notice, and fall back to the old list.
-let hasDeco=true;
-const pubCols=()=>hasDeco?PUB_BASE+',avatar_decoration':PUB_BASE;
-const noDeco=e=>hasDeco&&e&&/avatar_decoration/i.test(String(e.message||e.details||''))&&(hasDeco=false,true);
+const has={avatar_decoration:true,profile_decoration:true};   // each new column is dropped on its own if the database does not have it yet
+const pubCols=()=>PUB_BASE+Object.keys(has).filter(k=>has[k]).map(k=>','+k).join('');
+const noDeco=e=>{const m=String((e&&(e.message||e.details))||'');let hit=false;for(const k of Object.keys(has))if(has[k]&&m.includes(k)){has[k]=false;hit=true}return hit};
 const withPub=async make=>{ // make(cols) -> a Supabase query. Retries once without the new column.
   let r=await make(pubCols());
-  if(r.error&&noDeco(r.error))r=await make(pubCols());
+  for(let i=0;i<2&&r.error&&noDeco(r.error);i++)r=await make(pubCols());
   if(r.error)fail(r.error);return r.data};
 const MSG='id,channel_id,dm_id,user_id,content,gif_url,reply_to,deleted,edited_at,created_at,reactions(user_id,emoji),reply:messages!reply_to(id,user_id,content,deleted,gif_url)';
 const col=s=>s.dm?'dm_id':'channel_id',val=s=>s.dm||s.channel;
@@ -88,10 +88,12 @@ window.ChatAPI={
     for(const b of ['avatars','banners']){ // remove uploaded images first (best effort), then the account
       try{const l=await sb.storage.from(b).list(uid);if(l.data&&l.data.length)await sb.storage.from(b).remove(l.data.map(f=>uid+'/'+f.name))}catch{}}
     await ok(sb.rpc('delete_me'));await sb.auth.signOut();uid=null},
-  get decorationsSaved(){return hasDeco},   // false until the v6 SQL script has been run
+  get decorationsSaved(){return has.avatar_decoration},   // false until the v6 SQL script has been run
+  get effectsSaved(){return has.profile_decoration},      // false until the v7 SQL script has been run
   updateProfile:p=>withPub(c=>{
     const row={display_name:p.display_name,pronouns:p.pronouns||'',color:p.color,avatar:p.avatar,bio:p.bio||'',avatar_url:p.avatar_url||null,banner_url:p.banner_url||null};
-    if(hasDeco)row.avatar_decoration=p.avatar_decoration||null;
+    if(has.avatar_decoration)row.avatar_decoration=p.avatar_decoration||null;
+    if(has.profile_decoration)row.profile_decoration=p.profile_decoration||null;
     return sb.from('profiles').update(row).eq('id',uid).select(c).single()}),
   async uploadImage(bucket,blob){ // bucket: 'avatars' | 'banners'. Files live in a folder named after you.
     const ext=blob.type==='image/webp'?'webp':blob.type==='image/png'?'png':'jpg',path=uid+'/'+Date.now()+'.'+ext;

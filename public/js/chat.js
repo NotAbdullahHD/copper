@@ -10,12 +10,12 @@ const QUICK=['👍','😂','🔥','👀','🎉','💀','😮','🧡'];
 /* avatar decorations: an animated frame around a picture. To add one: drop the png in public/img/deco/, add it here,
    and add a ".ad-<id>{background-image:url(../img/deco/<id>.png)}" line in style.css. Its id is what gets saved in the profile. */
 const DECOS=[{id:'',name:'none'},{id:'nebula',name:'nebula'},{id:'eye',name:'eye',fresh:true}];
-/* profile effects: an animated layer over the banner of your profile card (ids match ".fx-<id>" in chat-fx.css) */
-const FX=[{id:'',name:'none'},{id:'drift',name:'nebula drift',fresh:true},{id:'watcher',name:'the watcher',fresh:true}];
+/* profile effects: an animated image laid over the whole profile card. To add one: drop the png in public/img/deco/, add it here and add a ".fx-<id>{background-image:url(../img/deco/<id>.png)}" line in style.css */
+const FX=[{id:'',name:'none'},{id:'intro',name:'intro',fresh:true}];
 const localFx=()=>{try{return localStorage.getItem('copper.chat.fx')||''}catch{return''}};
 const localDeco=()=>{try{return localStorage.getItem('copper.chat.deco')||''}catch{return''}};
 const fxOf=p=>{if(!p)return'';if(p.profile_decoration!=null)return p.profile_decoration;return me&&p.id===me.id&&!ChatAPI.effectsSaved?localFx():''};
-const fxLayer=id=>{const f=el('div','fx fx-'+id);f.append(el('i','fx-a'),el('i','fx-b'),el('i','fx-c'));return f};
+const fxLayer=id=>el('div','fx fx-'+id);
 // the decoration someone wears. Until supabase/chat-v6-profile.sql has been run it is kept on this device (and only you see it)
 const decoOf=p=>{if(!p)return'';if(p.avatar_decoration!=null)return p.avatar_decoration;return me&&p.id===me.id&&!ChatAPI.decorationsSaved?localDeco():''};
 const RESERVED=['admin','mod','moderator','owner','copper','system','staff','support','everyone','here','helper','bot','copperbot'];
@@ -224,7 +224,7 @@ function profileCard(p,live){
   const c=el('div','pc'),top=el('div','pc-banner');
   if(p.banner_url){const i=new Image();i.src=p.banner_url;i.alt='';i.referrerPolicy='no-referrer';i.onerror=()=>i.remove();top.append(i)}
   else top.style.background=`linear-gradient(135deg,${p.color},${p.color}66 55%,${p.color}22)`;
-  const fx=FX.find(x=>x.id&&x.id===fxOf(p));if(fx)top.append(fxLayer(fx.id));
+  const fx=FX.find(x=>x.id&&x.id===fxOf(p));
   const av=el('div','pc-av');av.append(avatarDot(p,76));
   const body=el('div','pc-body'),nm=el('div','pc-name');nm.append(nameEl(p));
   const rb=roleBadge(p.role);if(rb)nm.append(rb);
@@ -237,7 +237,7 @@ function profileCard(p,live){
   if(p.created_at)sec('member since',el('p','pc-date',new Date(p.created_at).toLocaleDateString([],{year:'numeric',month:'long',day:'numeric'})));
   const chip=el('span','pc-role'),dot=el('i');dot.style.background=(BADGE[p.role]&&BADGE[p.role][1])||'#8c8279';chip.append(dot,ROLE_NAME[p.role]||'member');
   sec('role',chip);
-  body.append(box);c.append(top,av,body);cardText(c,p,live);return c;
+  body.append(box);c.append(top,av,body);if(fx)c.append(fxLayer(fx.id));cardText(c,p,live);return c;
 }
 
 /* ---------- image helpers for uploads ---------- */
@@ -300,7 +300,7 @@ function drawAccountPanel(box){
   const avCtl=el('div','ac-col');avCtl.append(avUp,gl);
   const decoNote=ChatAPI.decorationsSaved===false?'Only you can see it until the owner runs chat-v6-profile.sql in Supabase.':'An animated frame around your picture. Everyone sees it.';
   const wide=r=>{r.classList.add('stack','wide');return r};   // the picker takes the full width under its label
-  const fxNote=ChatAPI.effectsSaved===false?'Only you can see it until the owner runs chat-v7-effects.sql in Supabase.':'An animated layer over your banner. Everyone sees it when they open your profile.';
+  const fxNote=ChatAPI.effectsSaved===false?'Only you can see it until the owner runs chat-v7-effects.sql in Supabase.':'An animation over your whole profile card. Everyone sees it when they open your profile.';
   form.append(row('display name','Shown above your username.',dn),row('pronouns','Optional.',pr),bioRow,row('name color','Your name in chat and the color of your banner.',sw),
     row('profile picture','Cropped to a square. Or pick a golem.',avCtl),wide(row('avatar decoration',decoNote,dc)),wide(row('profile effect',fxNote,fxg)),row('banner','Cropped to a wide 3:1 strip.',bnUp),err,dirtyBar);
   const isDirty=()=>dn.value.trim()!==base.display_name||pr.value.trim()!==base.pronouns||bio.value.trim()!==base.bio||v.color!==base.color||v.avatar!==base.avatar||
@@ -319,7 +319,7 @@ function drawAccountPanel(box){
       b.append(avatar({id:me.id,avatar:v.avatar,avatar_url:v.avatar_url,avatar_decoration:d.id},44),el('small','',d.name));
       if(d.fresh)b.append(el('em','ntag','new'));b.onclick=()=>{v.avatar_decoration=d.id;refresh()};return b}));
     fxg.replaceChildren(...FX.map(d=>{const b=el('button','deco-tile fx-tile'+((v.profile_decoration||'')===d.id?' on':''));b.type='button';b.title=d.name;
-      const pv=el('span','fx-prev');pv.style.background=`linear-gradient(135deg,${v.color},${v.color}66 55%,${v.color}22)`;if(d.id)pv.append(fxLayer(d.id));
+      const pv=el('span','fx-prev');pv.style.background=`linear-gradient(180deg,${v.color}88 0 26%,var(--bg) 26%)`;if(d.id)pv.append(fxLayer(d.id));
       b.append(pv,el('small','',d.name));if(d.fresh)b.append(el('em','ntag','new'));b.onclick=()=>{v.profile_decoration=d.id;refresh()};return b}));
     const l=live();card=profileCard(l,true);
     const bn=card.querySelector('.pc-banner'),avw=card.querySelector('.pc-av');   // click the picture or the banner to change it, like on Discord

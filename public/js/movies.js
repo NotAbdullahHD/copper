@@ -281,7 +281,23 @@ function mvFillSelect(){
    Resolves true once a frame is actually on screen, false when the host said no
    or went mvQuiet. "playing" is the only proof: a manifest that parses can still
    carry no bytes. */
-function mvOpen(url,isFile,token,at){
+/* The 624 KB stream library is fetched only when a film is about to play. */
+let mHlsLib=null;
+function needHls(){
+  if(window.Hls)return Promise.resolve(window.Hls);
+  if(mHlsLib)return mHlsLib;
+  mHlsLib=new Promise((res,rej)=>{
+    const s=document.createElement('script');
+    s.src='vendor/hls.min.js';
+    s.onload=()=>window.Hls?res(window.Hls):rej(new Error('no Hls'));
+    s.onerror=()=>{mHlsLib=null;rej(new Error('no Hls'))};
+    document.head.appendChild(s);
+  });
+  return mHlsLib;
+}
+async function mvOpen(url,isFile,token,at){
+  if(!isFile&&!window.Hls)await needHls().catch(()=>{/* no library: plain video only */});
+  if(token!==mToken)return false;
   return new Promise(resolve=>{
     let settled=false;
     const done=ok=>{if(settled)return;settled=true;clearTimeout(mWatch);resolve(ok)};

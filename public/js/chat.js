@@ -9,7 +9,7 @@ const BOT='00000000-0000-0000-0000-00000000c0b0';
 const QUICK=['👍','😂','🔥','👀','🎉','💀','😮','🧡'];
 /* avatar decorations: an animated frame around a picture. To add one: drop the png in public/img/deco/, add it here,
    and add a ".ad-<id>{background-image:url(../img/deco/<id>.png)}" line in style.css. Its id is what gets saved in the profile. */
-const DECOS=[{id:'',name:'none'},{id:'nebula',name:'nebula'},{id:'eye',name:'eye',fresh:true}];
+const DECOS=[{id:'',name:'none'},{id:'raur',name:'raur',fresh:true},{id:'blaze',name:'blaze',fresh:true}];
 /* profile effects: an animated image laid over the whole profile card. To add one: drop the png in public/img/deco/, add it here and add a ".fx-<id>{background-image:url(../img/deco/<id>.png)}" line in style.css */
 const FX=[{id:'',name:'none'},{id:'intro',name:'intro',fresh:true}];
 const localFx=()=>{try{return localStorage.getItem('copper.chat.fx')||''}catch{return''}};

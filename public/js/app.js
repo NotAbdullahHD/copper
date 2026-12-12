@@ -108,5 +108,11 @@ addEventListener('pointermove',e=>{glowX=e.clientX;glowY=e.clientY;
   if(!glowQueued)glowQueued=requestAnimationFrame(()=>{glowQueued=0;
     if(homeEl){homeEl.style.setProperty('--px',glowX+'px');homeEl.style.setProperty('--py',glowY+'px')}})},{passive:true});
 
+/* the Go button shows that it is working until the page in the viewer has loaded (or given up) */
+const sfEl=$('#sf'),goEl=$('#go'),framesEl=$('#frames');
+sfEl.addEventListener('submit',()=>{if(!q.value.trim())return;sfEl.classList.add('busy');goEl.disabled=true});
+new MutationObserver(()=>{if(!framesEl.classList.contains('busy')){sfEl.classList.remove('busy');goEl.disabled=false}})
+  .observe(framesEl,{attributes:true,attributeFilter:['class']});
+
 const tick=()=>$('#clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 tick();setInterval(tick,1000);

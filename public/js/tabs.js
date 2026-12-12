@@ -105,7 +105,7 @@ function watchReloads(t){
 }
 function mkFrame(t){
   const f=document.createElement('iframe');f.referrerPolicy='no-referrer';f.allow='fullscreen';f.title='page';frames.append(f);
-  f.onload=()=>{t.busy=false;t.failed=false;setReloadIcon(t);if(!t.q)watchReloads(t);hookPanic(f);syncSame(t);if(t===tabs[act]){bar.style.width='100%';setTimeout(()=>bar.style.width='0',350)}};
+  f.onload=()=>{t.busy=false;t.failed=false;setReloadIcon(t);if(t===tabs[act])frames.classList.remove('busy');if(!t.q)watchReloads(t);hookPanic(f);syncSame(t);if(t===tabs[act]){bar.style.width='100%';setTimeout(()=>bar.style.width='0',350)}};
   t.f=f;t.sj=null;
 }
 function setReloadIcon(t){const b=$('#reload');if(!b)return;const busy=!!(t&&t.busy);b.textContent=busy?'×':'↻';b.title=busy?'Stop loading':'Reload'}
@@ -113,13 +113,13 @@ async function load(t,u){
   if(u.startsWith(SEARCH_MARK)){
     const q=decodeURIComponent(u.slice(SEARCH_MARK.length));
     t.u=u;t.q=q;t.looped=false;t.loads=[];t.title='search · '+q;t.engine='search';t.busy=true;t.pref=null;
-    $('#url').value=q;bar.style.width='0';requestAnimationFrame(()=>bar.style.width='70%');hint();drawTabs();
+    $('#url').value=q;bar.style.width='0';frames.classList.add('busy');requestAnimationFrame(()=>bar.style.width='70%');hint();drawTabs();
     paintEngine(t);setReloadIcon(t);clearTimeout(t.wd);
     if(typeof srDraw==='function')srDraw(t,q);
     return;
   }
   t.u=u;t.q=null;t.looped=false;t.loads=[];t.title=t.fixed||host(u);$('#url').value=u;if(t.pinned)savePins();
-  bar.style.width='0';requestAnimationFrame(()=>bar.style.width='70%');hint();drawTabs();
+  bar.style.width='0';frames.classList.add('busy');requestAnimationFrame(()=>bar.style.width='70%');hint();drawTabs();
   const h=host(u),e=t.pre||engineFor(h);
   if(t.engine&&t.engine!==e){const nf=document.createElement('iframe');nf.referrerPolicy='no-referrer';nf.allow='fullscreen';nf.title='page';
     nf.className=t.f.className;nf.onload=t.f.onload;t.f.replaceWith(nf);t.f=nf;t.sj=null}
@@ -130,7 +130,7 @@ async function load(t,u){
   t.wd=setTimeout(()=>{
     if(!t.busy)return;
     t.busy=false;t.failed=true;setReloadIcon(t);
-    if(t===tabs[act])toast('not loading on '+ENG_NAME[e]+' · ↻ retries on '+ENG_NAME[otherEngine(e)],7000);
+    if(t===tabs[act]){frames.classList.remove('busy');toast('not loading on '+ENG_NAME[e]+' · ↻ retries on '+ENG_NAME[otherEngine(e)],7000)}
   },14000);
   try{await Engines[e](t,u);rememberEngine(h,e)}
   catch(err){

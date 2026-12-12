@@ -283,10 +283,26 @@ main{max-width:820px;margin:0 auto;padding:16px 18px 60px}.note{color:#c9a27f;fo
    through the image route. */
 const MG_HOST = /(^|\.)mangadex\.(org|network)$/i;
 const MG_PATH = /^\/(manga|chapter|at-home|cover)(\/|\?|$)/;
+// MangaDex now runs a proof-of-work bot check (POWBlock) in front of its files, and it challenges
+// anyone who looks like a browser coming from a server: a Chrome user-agent gets the "Browser
+// verification" page instead of the picture. Its own advice is not to impersonate a browser, and
+// that is exactly right — the same cover asked for as copper-lite comes back as a JPEG. So the
+// image host is told who is calling, the same way the API already is.
+const MG_AGENT = 'copper-lite/' + VERSION;
+// A mirror that is not in ALLOWED — a fresh here.now slug, the sandboxed iko page — may still read
+// the shelf: it is public metadata and public pictures, and the other answer is a manga tab that
+// says "blocked" on a link the site itself was just published to. Only these two routes.
+const MG_MIRROR = /^https:\/\/([a-z0-9-]+\.)+(here\.now|iko\.run)$/i;
+function mangaPermitted(req, self) {
+  if (permitted(req, self)) return true;
+  let src = req.headers.get('origin') || '';
+  if (!src) { try { src = new URL(req.headers.get('referer')).origin; } catch {} }
+  return MG_MIRROR.test(src);
+}
 async function mangaRoute(req, self, ctx) {
   const cors = { 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin' };
   const json = o => new Response(JSON.stringify(o), { status: 400, headers: { ...cors, 'content-type': 'application/json' } });
-  if (!permitted(req, self)) return json({ error: 'blocked' });
+  if (!mangaPermitted(req, self)) return json({ error: 'blocked' });
   const cache = caches.default;
   if (self.pathname === '/mg') {
     const p = self.searchParams.get('p') || '';
@@ -306,18 +322,26 @@ async function mangaRoute(req, self, ctx) {
   let img; try { img = new URL(raw); } catch { return json({ error: 'bad url' }); }
   if (!/^https?:$/.test(img.protocol) || !MG_HOST.test(img.hostname)) return new Response('only mangadex images', { status: 403, headers: cors });
   const cover = /\/covers\//.test(img.pathname);
-  const key = new Request('https://manga.cache/img/' + encodeURIComponent(img.href));
+  // v2: the earlier version cached the bot-check page as a cover for a month, so every cover stayed
+  // a blank frame even after the fetch was repaired. A new prefix asks the host again.
+  const key = new Request('https://manga.cache/img/v2/' + encodeURIComponent(img.href));
   const hit = await cache.match(key);
   const cacheFor = cover ? 'public, max-age=2592000, immutable' : 'public, max-age=86400';
   if (hit) return new Response(hit.body, { headers: { ...cors, 'content-type': hit.headers.get('content-type') || 'image/jpeg', 'cache-control': cacheFor } });
   let up;
   try {
-    up = await fetch(img.href, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; copper-lite/' + VERSION + ')',
+    up = await fetch(img.href, { headers: { 'user-agent': MG_AGENT,
       accept: 'image/avif,image/webp,image/*,*/*;q=0.8', referer: 'https://mangadex.org/' } });
   } catch { return new Response('could not reach the image host', { status: 502, headers: cors }); }
-  const type = up.headers.get('content-type') || 'image/jpeg';
-  const res = new Response(up.body, { status: up.status, headers: { ...cors, 'content-type': type, 'cache-control': up.ok ? cacheFor : 'no-store' } });
-  if (up.ok && cover) ctx.waitUntil(cache.put(key, res.clone()));
+  const type = up.headers.get('content-type') || '';
+  // The bot check answers 200 with an HTML page, and handing that back as the picture is why every
+  // cover was an empty frame: the <img> got a web page, could not decode it, and showed nothing.
+  // A refused picture is now a plain 502, which the page can draw as a placeholder.
+  if (!up.ok || !/^image\//i.test(type)) {
+    return new Response('the image host refused that picture', { status: 502, headers: { ...cors, 'content-type': 'text/plain', 'cache-control': 'no-store' } });
+  }
+  const res = new Response(up.body, { status: 200, headers: { ...cors, 'content-type': type, 'cache-control': cacheFor } });
+  if (cover) ctx.waitUntil(cache.put(key, res.clone()));
   return res;
 }
 

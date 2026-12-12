@@ -145,6 +145,10 @@ body.viewing #wall{display:none!important}
 .mg-ch{text-align:left;padding:9px 12px;border:1px solid var(--line);border-radius:4px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mg-ch:hover{border-color:var(--accent)}.mg-ch.done{color:var(--muted)}
 .mg-read{max-width:760px;margin:0 auto}.mg-page{display:block;width:100%;min-height:320px;background:var(--surface);margin-bottom:4px}
+/* A cover that is still downloading, or that the catalogue has none of, is a soft copper card
+   rather than an empty box. */
+.mg-card img,.mg-cover,.mg-page{background:var(--surface) linear-gradient(135deg,color-mix(in srgb,var(--accent) 12%,transparent),transparent 70%)}
+.mg-card img.mg-blank,.mg-cover.mg-blank{opacity:.45}
 .mg-nav{display:flex;justify-content:space-between;gap:8px;max-width:760px;margin:16px auto}
 .mg-credit{text-align:center;font:11px var(--mono);color:var(--muted);margin-top:40px}
 @media(max-width:640px){.mg-detail{flex-direction:column}.mg-cover{width:140px}.mg-bar input{width:34vw}}

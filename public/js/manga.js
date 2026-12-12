@@ -34,6 +34,8 @@ const h=(t,p={},...k)=>{const e=document.createElement(t);
   for(const[a,v]of Object.entries(p)){if(a==='class')e.className=v;else if(a.startsWith('on'))e[a]=v;else e.setAttribute(a,v)}
   e.append(...k.filter(x=>x!=null));return e};
 const mTitle=m=>{const t=m.attributes.title;return t.en||Object.values(t)[0]||'Untitled'};
+/* A picture that cannot be fetched leaves a quiet copper card instead of a broken-image icon. */
+const noCover=e=>{const i=e.target;i.onerror=null;i.removeAttribute('src');i.classList.add('mg-blank')};
 const cover=(m,sz=256)=>{const r=m.relationships.find(x=>x.type==='cover_art');
   return r&&r.attributes?mgImg(`https://uploads.mangadex.org/covers/${m.id}/${r.attributes.fileName}.${sz}.jpg`):''};
 function empty(t,retry,busy){
@@ -65,7 +67,7 @@ async function showList(){
     const d=await api(path+'&includes[]=cover_art'+RATE);
     if(!d.data.length)return note('nothing matched. try another spelling.');
     mgb.replaceChildren(h('div',{class:'mg-grid'},...d.data.map(m=>h('button',{class:'mg-card',onclick:()=>openManga(m)},
-      h('img',{src:cover(m),loading:'lazy',alt:''}),h('span',{},mTitle(m))))),credit());
+      h('img',{src:cover(m),loading:'lazy',decoding:'async',alt:'',onerror:noCover}),h('span',{},mTitle(m))))),credit());
   }catch(e){note(e.message,showList)}
 }
 
@@ -89,7 +91,7 @@ function detail(){
   const save=h('button',{class:'mg-btn',onclick:()=>{const l=store.get('lib',[]);
     store.set('lib',l.includes(m.id)?l.filter(i=>i!==m.id):[m.id,...l]);detail()}},saved?'saved ✓':'save');
   mgb.replaceChildren(
-    h('div',{class:'mg-detail'},h('img',{class:'mg-cover',src:cover(m,512),alt:''}),h('div',{},
+    h('div',{class:'mg-detail'},h('img',{class:'mg-cover',src:cover(m,512),decoding:'async',alt:'',onerror:noCover}),h('div',{},
       h('h2',{},mTitle(m)),h('p',{class:'mg-desc'},(m.attributes.description.en||'').slice(0,420)),
       h('div',{class:'mg-actions'},chs.length?h('button',{class:'mg-btn pri',onclick:()=>read(li)},last?'continue · ch '+chs[li].n:'start reading'):null,save))),
     chs.length?h('div',{class:'mg-chs'},...chs.map((c,i)=>h('button',{class:'mg-ch'+(i<li&&last?' done':''),onclick:()=>read(i)},'ch '+c.n+(c.t?' · '+c.t:'')))):h('p',{class:'mg-note'},'no english chapters hosted on MangaDex'),
@@ -104,7 +106,7 @@ async function read(i){
     const nav=()=>h('div',{class:'mg-nav'},h('button',{class:'mg-btn',onclick:()=>detail()},'chapters'),
       i>0?h('button',{class:'mg-btn',onclick:()=>read(i-1)},'← prev'):null,
       i<chs.length-1?h('button',{class:'mg-btn pri',onclick:()=>read(i+1)},'next →'):null);
-    mgb.replaceChildren(nav(),h('div',{class:'mg-read'},...d.chapter.dataSaver.map(f=>h('img',{class:'mg-page',src:mgImg(base+f),loading:'lazy',alt:''}))),nav(),credit());
+    mgb.replaceChildren(nav(),h('div',{class:'mg-read'},...d.chapter.dataSaver.map(f=>h('img',{class:'mg-page',src:mgImg(base+f),loading:'lazy',decoding:'async',alt:'',onerror:noCover}))),nav(),credit());
     mgb.scrollTop=0;
   }catch(e){note(e.message)}
 }

@@ -27,6 +27,10 @@ const ALLOWED = [
   'https://copper-school.iko.run',
   'https://copper-desk.iko.run',
   'https://copper-hall.iko.run',
+  // ship.page drops (anonymous, expire after 7 days)
+  'https://laced-haumea-8k67y.ship.place',
+  'https://gold-trouser-esz4m.ship.place',
+  'https://rapid-pizza-es3mq.ship.place',
   // here.now spare links (anonymous, expire after 24 hours)
   'https://lapis-oasis-gkm6.here.now',
   'https://tawny-ledger-72zy.here.now',

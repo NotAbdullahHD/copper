@@ -2,25 +2,12 @@ const $=s=>document.querySelector(s), root=document.documentElement;
 const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem('copper.'+k))??d}catch{return d}},
              set:(k,v)=>{try{localStorage.setItem('copper.'+k,JSON.stringify(v))}catch{}}};
 
-/* patina: the accent oxidizes with age; clicking the golem waxes it a stage further */
-const STAGES=['fresh','exposed','weathered','oxidized'];
-if(!store.get('first'))store.set('first',Date.now());
-function stageIdx(){
-  const w=store.get('wax',null); if(w!==null)return w;
-  const d=(Date.now()-store.get('first'))/864e5;
-  return d<2?0:d<5?1:d<10?2:3;
-}
-function paintPatina(){const s=STAGES[stageIdx()];root.dataset.stage=s;$('#stage').textContent=s+(store.get('wax',null)!==null?' · waxed':'')}
 let toastT;function toast(m,ms=1800){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)}
-$('#golem').addEventListener('click',e=>{
-  if(e.shiftKey){store.set('wax',null);paintPatina();toast('unwaxed · oxidizing naturally');return}
-  const n=(stageIdx()+1)%4;store.set('wax',n);paintPatina();toast('waxed · '+STAGES[n]+' (shift+click to unwax)');
-});
-paintPatina();
 
 const q=$('#q'),g=$('#golem');
 function hopGolem(){g.classList.remove('hop');void g.offsetWidth;g.classList.add('hop')}
 q.addEventListener('input',()=>{if(!g.classList.contains('hop'))hopGolem()});
+g.addEventListener('click',hopGolem);
 g.addEventListener('animationend',()=>g.classList.remove('hop'));
 
 /* the sprite has two transparent 8x8 eye cut-outs, so blinking is just filling them in */
@@ -31,16 +18,6 @@ const blink=()=>{g.classList.add('blink');setTimeout(()=>g.classList.remove('bli
     scheduleBlink();
   },2400+Math.random()*4200);
 })();
-
-/* ten minutes of nothing and it oxidizes a notch; any input resets the timer */
-let idleT;
-function resetIdle(){
-  root.removeAttribute('data-idle');
-  clearTimeout(idleT);
-  idleT=setTimeout(()=>root.setAttribute('data-idle',''),6e5);
-}
-['pointerdown','keydown','wheel','focusin'].forEach(e=>addEventListener(e,resetIdle,{passive:true}));
-resetIdle();
 
 /* YouTube's TV page is the one that frames properly inside Copper (and the proxy asks YouTube
    for it as a television), so the tile points there rather than at the desktop site. */

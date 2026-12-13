@@ -5,8 +5,6 @@ $('#gx').onclick=()=>gm.close();$('#sx').onclick=()=>st.close();
 /* settings */
 function syncSettings(){
   $('#s-eng').value=store.get('engine',DEFAULT_ENGINE);$('#s-se').value=store.get('search','bing');
-  const w=store.get('wax',null);
-  document.querySelectorAll('#s-pat button').forEach(b=>b.classList.toggle('on',b.dataset.s===(w===null?'auto':String(w))));
   paintTheme();paintAccent();paintFont();
 }
 $('#open-set').onclick=()=>{syncSettings();st.showModal()};
@@ -18,26 +16,32 @@ $('#s-se').onchange=e=>{
   const t=tabs.find(x=>x.q);
   if(t&&t.q)load(t,SEARCH_MARK+encodeURIComponent(t.q));
 };
-$('#s-pat').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  store.set('wax',b.dataset.s==='auto'?null:+b.dataset.s);paintPatina();syncSettings()};
 
-/* appearance: light, dark or the device, and the accent every active item uses */
-const ACC={slate:'#a9b6ca',ember:'#e6b58c',moss:'#a9c8a5',rose:'#f2a8c2',violet:'#bda6f2',ocean:'#9ad6dc',midnight:'#94a0f5',crimson:'#f394a4'};
-function paintTheme(){const t=store.get('theme','dark');
-  document.documentElement.dataset.theme=t==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):t;
-  document.querySelectorAll('#s-theme button').forEach(b=>b.classList.toggle('on',b.dataset.v===t))}
-function paintAccent(){const a=store.get('accent',null),r=document.documentElement;
-  if(a)r.style.setProperty('--accent',a);else r.style.removeProperty('--accent');
-  const custom=!!a&&!Object.values(ACC).includes(a);
-  document.querySelectorAll('#s-acc .acc').forEach(b=>{const v=b.dataset.v;
-    if(v==='custom'&&custom)b.style.setProperty('--c',a);
-    b.classList.toggle('on',v==='default'?!a:v==='custom'?custom:ACC[v]===a)});
-  const cu=$('#s-acc-custom');if(cu&&a)cu.value=a}
-$('#s-theme').onclick=e=>{const b=e.target.closest('button');if(!b)return;store.set('theme',b.dataset.v);paintTheme()};
-$('#s-acc').onclick=e=>{const b=e.target.closest('.acc');if(!b||b.dataset.v==='custom')return;
-  store.set('accent',b.dataset.v==='default'?null:ACC[b.dataset.v]);paintAccent()};
-$('#s-acc-custom').oninput=e=>{store.set('accent',e.target.value);paintAccent()};
-matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if(store.get('theme','dark')==='system')paintTheme()});
+/* appearance: a theme sets the base surfaces, the accent is a separate colour the user picks */
+/* the appearance panel shows one card per theme; the card with .on is the live one */
+const themeCards=()=>[...document.querySelectorAll('#s-theme-grid .tcard')];
+function markTheme(c){themeCards().forEach(x=>{const on=x===c;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})}
+function paintTheme(){const cards=themeCards(),want=store.get('theme','copper');
+  const c=cards.find(x=>x.dataset.t===want)||cards[0];if(!c)return;
+  root.dataset.theme=c.dataset.t;markTheme(c)}
+const hex=c=>String(c||'').trim().toUpperCase();
+/* a saved accent wins; with none saved, the theme's own accent shows */
+function paintAccent(){const a=store.get('accent',null);
+  if(a)root.style.setProperty('--accent',a);else root.style.removeProperty('--accent');
+  const now=hex(a||getComputedStyle(root).getPropertyValue('--accent'));
+  document.querySelectorAll('#s-acc2 .acc2').forEach(b=>{const on=hex(b.dataset.a)===now;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+/* a theme card also picks that theme's paired accent, so the two start out in step */
+$('#s-theme-grid').onclick=e=>{const c=e.target.closest('.tcard');if(!c)return;
+  root.dataset.theme=c.dataset.t;markTheme(c);
+  store.set('theme',c.dataset.t);store.set('accent',c.dataset.acc);paintAccent();
+  toast('theme · '+c.querySelector('b').firstChild.textContent.trim())};
+/* an accent swatch puts Copper back on as the theme, then takes that colour as the highlight */
+$('#s-acc2').onclick=e=>{const b=e.target.closest('.acc2');if(!b)return;
+  const c=themeCards().find(x=>x.dataset.t==='copper');
+  root.dataset.theme='copper';if(c)markTheme(c);
+  store.set('theme','copper');store.set('accent',b.dataset.a);paintAccent();
+  toast('accent · '+b.getAttribute('aria-label'))};
 /* one font for the whole UI: body, inputs and buttons all read --font-main */
 function paintFont(v){const sel=$('#s-font'),want=v===undefined?store.get('font',null):v;
   const o=[...sel.options].find(o=>o.value===want)||sel.options[0];

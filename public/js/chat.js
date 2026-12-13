@@ -20,7 +20,7 @@ const fxLayer=id=>el('div','fx fx-'+id);
 const decoOf=p=>{if(!p)return'';if(p.avatar_decoration!=null)return p.avatar_decoration;return me&&p.id===me.id&&!ChatAPI.decorationsSaved?localDeco():''};
 const RESERVED=['admin','mod','moderator','owner','copper','system','staff','support','everyone','here','helper','bot','copperbot'];
 const ROLE_LABEL={owner:'owner',admin:'admins',mod:'mods',vip:'vip',og:'og'};
-const BADGE={owner:['crown','#ffb21e'],admin:['shieldok','#ff5a4e'],mod:['shield','#3ecdb2'],vip:['gem','#a35cf6'],og:['flame','#ff7b2e']};
+const BADGE={owner:['crown','#ffb21e'],admin:['verified','#ff5a4e'],mod:['shieldcheck','#4ea1ff'],vip:['gem','#5eead4'],og:['star','#a35cf6'],member:['user','#8c8279']};
 /* icons: Lucide (lucide.dev, ISC licence), drawn on a 24 grid */
 const ICON={
   dm:'<path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" />',
@@ -40,8 +40,9 @@ const ICON={
   react:'<path d="M13.267 2.08a10 10 0 108.653 8.653" /> <path d="M15 10V9" /> <path d="M16 5h6" /> <path d="M16.472 15a6 6 0 01-8.943 0" /> <path d="M19 2v6" /> <path d="M9 10V9" />',
   gear:'<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" />',
   crown:'<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" /> <path d="M5 21h14" />',
-  shieldok:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" />',
-  shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />',
+  verified:'<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.78 4.78 4 4 0 0 1-6.74 0 4 4 0 0 1-4.78-4.78 4 4 0 0 1 0-6.75" /> <path d="m9 12 2 2 4-4" />',
+  shieldcheck:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" />',
+  star:'<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" />',
   gem:'<path d="M10.5 3 8 9l4 13 4-13-2.5-6" /> <path d="M17 3a2 2 0 0 1 1.6.8l3 4a2 2 0 0 1 .013 2.382l-7.99 10.986a2 2 0 0 1-3.247 0l-7.99-10.986A2 2 0 0 1 2.4 7.8l2.998-3.997A2 2 0 0 1 7 3z" /> <path d="M2 9h20" />',
   flame:'<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" />',
   user:'<circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" />',
@@ -116,8 +117,8 @@ $('#ch-back').onclick=closeChat;
 $('#ch-members').onclick=()=>{chb.classList.remove('show-left');chb.classList.toggle('show-members')};
 $('#ch-menu').onclick=()=>{chb.classList.remove('show-members');chb.classList.toggle('show-left')};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&ch.classList.contains('on')&&!document.querySelector('dialog[open]')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){if(panel)closePanel();else closeChat()}});
-function unsub(){[offScope,offPres,offFriends,offDms,offAll].forEach(f=>f&&f());offScope=offPres=offFriends=offDms=offAll=null;if(offTyping){offTyping.off();offTyping=null}}
-function closeChat(){closePanel();closeMent();if(me&&cur&&cur.t==='channel')markSeen(cur.c.id);ch.classList.remove('on');unsub()}   // free the connections while the page is closed
+function unsub(keepPresence=true){[offScope,offFriends,offDms,offAll].forEach(f=>f&&f());offScope=offFriends=offDms=offAll=null;if(!keepPresence)presenceOff();if(offTyping){offTyping.off();offTyping=null}}
+function closeChat(){closePanel();closeMent();if(me&&cur&&cur.t==='channel')markSeen(cur.c.id);ch.classList.remove('on');unsub()}   // free the connections while the page is closed. your online dot stays
 async function openChat(){
   ch.classList.add('on');
   if(!started){started=true;return boot()}
@@ -152,10 +153,17 @@ async function refreshPeople(){(await ChatAPI.members()).forEach(p=>people.set(p
 function empty(msg,retry){const d=el('div','mg-empty',msg);if(retry){const b=el('button','mg-btn','try again');b.onclick=retry;d.append(document.createElement('br'),b)}return d}
 
 /* ---------- live connections ---------- */
-function connect(){
-  unsub();
+/* you stay online while Copper is open, even after you close the chat page. Only logging out takes you offline. */
+function presenceOn(){
+  if(offPres||!me)return;
   online=new Set([BOT]);
   offPres=ChatAPI.presence(me,m=>{pmeta=m;online=new Set([...Object.keys(m),BOT]);renderMembers();renderLeft();counts()},{st:myStatus()});
+}
+function presenceOff(){if(offPres){try{offPres()}catch{}offPres=null}}
+function connect(){
+  unsub();
+  presenceOn();
+  renderMembers();counts();   // the presence channel may still be running from an earlier visit, so paint the list now too
   offAll=ChatAPI.onAll(onAny);
   offFriends=ChatAPI.onFriends(async()=>{
     const before=new Set(pendingIn().map(f=>f.id));
@@ -174,6 +182,11 @@ function connect(){
     renderLeft();
   });
 }
+/* after a reload, quietly come back online so leaving the chat page does not show you as away */
+(async()=>{
+  if(!ChatAPI.configured)return;
+  try{const p=await ChatAPI.start();if(!p||me||offPres)return;me=p;people.set(p.id,p);presenceOn();counts()}catch{}
+})();
 function markRead(d){const k=d.user_a===me.id?'a_read_at':'b_read_at';d[k]=new Date().toISOString();ChatAPI.markDmRead(d.id).catch(()=>{});renderLeft()}
 
 /* ---------- sign in / sign up (nothing else on this page, everything else happens inside) ---------- */
@@ -235,7 +248,9 @@ function profileCard(p,live){
   const box=el('div','pc-box'),sec=(h,node)=>{const s_=el('div','pc-sec');s_.append(el('h6','',h),node);box.append(s_)};
   if(p.bio||live)sec('about me',el('p','pc-about'));
   if(p.created_at)sec('member since',el('p','pc-date',new Date(p.created_at).toLocaleDateString([],{year:'numeric',month:'long',day:'numeric'})));
-  const chip=el('span','pc-role'),dot=el('i');dot.style.background=(BADGE[p.role]&&BADGE[p.role][1])||'#8c8279';chip.append(dot,ROLE_NAME[p.role]||'member');
+  const chip=el('span','pc-role'),bd=BADGE[p.role];
+  if(bd){const bi=icon(bd[0],'rb-i',13);bi.style.color=bd[1];chip.append(bi)}
+  chip.append(ROLE_NAME[p.role]||'member');
   sec('role',chip);
   body.append(box);c.append(top,av,body);if(fx)c.append(fxLayer(fx.id));cardText(c,p,live);return c;
 }
@@ -375,7 +390,7 @@ function drawAccountPanel(box){
     row('session','Deleting removes your account, messages, friends, DMs and pictures for good.',acts));
 }
 async function signOut(){
-  document.querySelectorAll('dialog[open]:not(#st)').forEach(d=>d.close());unsub();closePanel();
+  document.querySelectorAll('dialog[open]:not(#st)').forEach(d=>d.close());unsub(false);closePanel();
   try{await ChatAPI.signOut()}catch{}
   me=null;people.clear();friends=[];dms=[];cur=null;msgs=[];nodeCache.clear();unread.clear();mentions.clear();seen={};pmeta={};started=true;showAuth();$('#ch-counts').textContent='';
   const sp=$('#sp-account');if(sp&&$('#st').open)renderAccount(sp);

@@ -2,7 +2,7 @@
 const BADGES={
   'first-tab':['first tab','Open your first site'],'pinned':['pinned','Pin a tab'],
   'hop50':['hop 50','Score 50 in Golem Hop'],'gamer':['gamer','Play 5 different games'],
-  'oxidized':['green at last','Reach the oxidized stage'],'streak3':['three days','Visit 3 days in a row'],
+  'streak3':['three days','Visit 3 days in a row'],
   'streak7':['a whole week','Visit 7 days in a row'],'owl':['night owl','Visit between midnight and 5'],
   'ready':['ready','Set your own panic key'],'hello':['hello','Send your first chat message'],'streak14':['two weeks','Visit 14 days in a row'],'streak30':['a full month','Visit 30 days in a row'],
   'hop150':['hop 150','Score 150 in Golem Hop'],'gamer15':['arcade regular','Play 15 different games'],'tabs100':['hundred sites','Open 100 sites'],'reader':['reader','Open a manga'],'cinema':['movie night','Open a movie']
@@ -58,10 +58,6 @@ const dayKey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 
 /* the golem hops on its own now and then */
 (function idle(){setTimeout(()=>{if(!document.body.classList.contains('viewing')&&!document.hidden)hopGolem();idle()},25000+Math.random()*30000)})();
-
-/* oxidized badge */
-const chkOx=()=>{if(document.documentElement.dataset.stage==='oxidized')badge('oxidized')};
-new MutationObserver(chkOx).observe(document.documentElement,{attributes:true,attributeFilter:['data-stage']});chkOx();
 
 /* badge list */
 const bd=$('#bd');

@@ -34,8 +34,8 @@ html.winter .searchwrap::before{content:"";position:absolute;left:-4px;right:-4p
     var(--w-drip) 72% 7px no-repeat,
     var(--w-strip) 0 0 repeat-x}
 /* a faint warm glow, a little stronger while typing */
-html.winter #sf{box-shadow:0 6px 28px -8px #ffa04a2e}
-html.winter #sf:focus-within{box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent),0 6px 34px -4px #ffa04a47}
+html.winter #sf{box-shadow:none}
+html.winter #sf:focus-within{box-shadow:none}
 
 /* a small tuft of snow on each shortcut and on the streak flame */
 html.winter .tile:not(.add)::before,html.winter #streak::before{content:"";position:absolute;width:28px;height:7px;top:-4px;pointer-events:none;image-rendering:pixelated;background:var(--w-tuft)}

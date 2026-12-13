@@ -17,9 +17,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&amp;family=Comic+Neue:wght@400;700&amp;family=Comic+Relief:wght@400;700&amp;family=Fredoka:wght@300..700&amp;family=Mali:wght@400;600&amp;family=Patrick+Hand&amp;family=Playpen+Sans:wght@100..800&amp;family=Shantell+Sans:wght@300..800&amp;family=Short+Stack&amp;family=Sniglet:wght@400;800&amp;display=swap">
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=19">
 <link rel="stylesheet" href="winter/winter.css">
-<script>try{const r=document.documentElement,g=k=>JSON.parse(localStorage.getItem('copper.'+k)),a=g('accent'),t=g('theme')||'dark',f=g('font');r.dataset.theme=t==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):t;if(a)r.style.setProperty('--accent',a);if(f)r.style.setProperty('--font-main',f)}catch(e){}</script>
+<script>try{const r=document.documentElement,g=k=>JSON.parse(localStorage.getItem('copper.'+k)),a=g('accent'),t=g('theme')||'copper',f=g('font');r.dataset.theme=t;if(a)r.style.setProperty('--accent',a);if(f)r.style.setProperty('--font-main',f)}catch(e){}</script>
 </head>
 <body>
 
@@ -39,7 +39,6 @@
 <nav class="dock" id="dock" aria-label="Pages">
   <div class="dk-left">
     <button class="dk-brand" id="open-home" title="Home">copper</button>
-    <span class="dk-meta"><b id="stage">fresh</b></span>
     <button class="dk-txt" id="open-notes">notes</button>
     <a class="dk-txt dk-ico" href="https://discord.gg/nKkb22UErs" target="_blank" rel="noopener noreferrer" title="Join the Copper Discord" aria-label="Join the Copper Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-discord"></use></svg></a>
     <button class="dk-txt" id="back" hidden></button>
@@ -101,7 +100,34 @@
   <div class="set"><span>guide</span><span class="seg"><button id="s-tour">replay guide</button></span></div>
   <div class="set"><span>shortcuts</span><span class="seg"><button id="s-reset">reset shortcuts</button></span></div>
   <div class="set"><span>everything</span><span class="seg"><button id="s-clear">clear all data</button></span></div></div>
-  <div class="sp" data-p="appearance"><div class="set"><span>theme</span><span class="seg" id="s-theme"><button data-v="system">system</button><button data-v="light">light</button><button data-v="dark">dark</button></span></div>
+  <div class="sp" data-p="appearance"><div class="set thm-set"><span>theme</span><div class="theme-grid" id="s-theme-grid" role="group" aria-label="Theme">
+    <button class="tcard on" data-t="copper" data-theme="copper" data-acc="#F2A88B" aria-pressed="true" title="Copper"><span class="tsw"></span><b>Copper<em>default</em></b><span class="tcheck"><svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></span></button>
+    <button class="tcard" data-t="midnight" data-theme="midnight" data-acc="#A9D2F8" aria-pressed="false" title="Midnight"><span class="tsw"></span><b>Midnight</b><span class="tcheck"><svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></span></button>
+    <button class="tcard" data-t="darker" data-theme="darker" data-acc="#D7BEF8" aria-pressed="false" title="Darker"><span class="tsw"></span><b>Darker<em>OLED</em></b><span class="tcheck"><svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></span></button>
+    <button class="tcard" data-t="forest" data-theme="forest" data-acc="#A6E8B8" aria-pressed="false" title="Forest"><span class="tsw"></span><b>Forest</b><span class="tcheck"><svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></span></button>
+    <button class="tcard" data-t="sunset" data-theme="sunset" data-acc="#F6C38E" aria-pressed="false" title="Sunset"><span class="tsw"></span><b>Sunset</b><span class="tcheck"><svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></span></button>
+    <button class="tcard" data-t="nord" data-theme="nord" data-acc="#9EE8D8" aria-pressed="false" title="Nord"><span class="tsw"></span><b>Nord</b><span class="tcheck"><svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></span></button>
+    <button class="tcard" data-t="mono" data-theme="mono" data-acc="#F4F4F6" aria-pressed="false" title="Mono"><span class="tsw"></span><b>Mono</b><span class="tcheck"><svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></span></button>
+    <button class="tcard" data-t="abyss" data-theme="abyss" data-acc="#B9C2FA" aria-pressed="false" title="Abyss"><span class="tsw"></span><b>Abyss</b><span class="tcheck"><svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></span></button>
+    <button class="tcard" data-t="matcha" data-theme="matcha" data-acc="#A6E8B8" aria-pressed="false" title="Matcha"><span class="tsw"></span><b>Matcha</b><span class="tcheck"><svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></span></button>
+    <button class="tcard" data-t="ember" data-theme="ember" data-acc="#F6C38E" aria-pressed="false" title="Ember"><span class="tsw"></span><b>Ember</b><span class="tcheck"><svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></span></button>
+    <button class="tcard" data-t="glacier" data-theme="glacier" data-acc="#A9D2F8" aria-pressed="false" title="Glacier"><span class="tsw"></span><b>Glacier</b><span class="tcheck"><svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></span></button>
+    <button class="tcard" data-t="light" data-theme="light" data-acc="#F5C2E0" aria-pressed="false" title="Light"><span class="tsw"></span><b>Light</b><span class="tcheck"><svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></span></button>
+  </div></div>
+  <div class="set acc-set"><span>accent</span><div class="acc-row2" id="s-acc2" role="group" aria-label="Accent colour">
+    <button class="acc2" data-a="#F4F4F6" style="--c:#F4F4F6" title="Chalk" aria-label="Chalk"><i></i></button>
+    <button class="acc2" data-a="#F2A88B" style="--c:#F2A88B" title="Copper" aria-label="Copper"><i></i></button>
+    <button class="acc2" data-a="#F6C38E" style="--c:#F6C38E" title="Ochre" aria-label="Ochre"><i></i></button>
+    <button class="acc2" data-a="#F9E38C" style="--c:#F9E38C" title="Pyrite" aria-label="Pyrite"><i></i></button>
+    <button class="acc2" data-a="#A6E8B8" style="--c:#A6E8B8" title="Jade" aria-label="Jade"><i></i></button>
+    <button class="acc2" data-a="#9EE8D8" style="--c:#9EE8D8" title="Patina" aria-label="Patina"><i></i></button>
+    <button class="acc2" data-a="#A9D2F8" style="--c:#A9D2F8" title="Cobalt" aria-label="Cobalt"><i></i></button>
+    <button class="acc2" data-a="#B9C2FA" style="--c:#B9C2FA" title="Tanzanite" aria-label="Tanzanite"><i></i></button>
+    <button class="acc2" data-a="#D7BEF8" style="--c:#D7BEF8" title="Amethyst" aria-label="Amethyst"><i></i></button>
+    <button class="acc2" data-a="#F5C2E0" style="--c:#F5C2E0" title="Quartz" aria-label="Quartz"><i></i></button>
+    <button class="acc2" data-a="#F4B4BD" style="--c:#F4B4BD" title="Garnet" aria-label="Garnet"><i></i></button>
+    <button class="acc2" data-a="#CBD5E1" style="--c:#CBD5E1" title="Pewter" aria-label="Pewter"><i></i></button>
+  </div></div>
   <div class="set"><span>font</span><select id="s-font" aria-label="Font">
     <option value="'Pixelify Sans','Courier New',monospace" style="font-family:'Pixelify Sans'">pixel (default)</option>
     <option value="'Comic Neue',sans-serif" style="font-family:'Comic Neue'">Comic Neue</option>
@@ -115,8 +141,6 @@
     <option value="'Mali',sans-serif" style="font-family:'Mali'">Mali</option>
     <option value="'Shantell Sans',sans-serif" style="font-family:'Shantell Sans'">Shantell Sans</option>
   </select></div>
-  <div class="set acc-set"><span>accent</span><div class="acc-row" id="s-acc"><button class="acc" data-v="default"><i></i>default</button><button class="acc" data-v="slate" style="--c:#a9b6ca"><i></i>slate</button><button class="acc" data-v="ember" style="--c:#e6b58c"><i></i>ember</button><button class="acc" data-v="moss" style="--c:#a9c8a5"><i></i>moss</button><button class="acc" data-v="rose" style="--c:#f2a8c2"><i></i>rose</button><button class="acc" data-v="violet" style="--c:#bda6f2"><i></i>violet</button><button class="acc" data-v="ocean" style="--c:#9ad6dc"><i></i>ocean</button><button class="acc" data-v="midnight" style="--c:#94a0f5"><i></i>midnight</button><button class="acc" data-v="crimson" style="--c:#f394a4"><i></i>crimson</button><label class="acc" data-v="custom"><i><input type="color" id="s-acc-custom" aria-label="custom accent"></i>custom</label></div></div>
-  <div class="set"><span>copper</span><span class="seg" id="s-pat"><button data-s="auto">auto</button><button data-s="0">fresh</button><button data-s="1">exposed</button><button data-s="2">weathered</button><button data-s="3">oxidized</button></span></div>
   <div class="set"><span>wallpaper</span><span class="seg" id="s-wall"><button data-v="none">none</button><button data-v="night">night</button><button data-v="cave">cave</button><button data-v="desert">desert</button></span></div>
   </div>
   <div class="sp" data-p="proxy"><div class="set"><span>engine</span><select id="s-eng"><option value="auto">Fast (Lite)</option><option value="lite">Lite</option><option value="scramjet">Scramjet v2</option><option value="uv">Ultraviolet</option><option value="direct">Direct</option></select></div>
@@ -176,14 +200,14 @@
 <script src="js/config.js"></script>
 <script src="js/config.local.js"></script>
 <script src="js/overrides.js"></script>
-<script src="js/app.js?v=9"></script>
+<script src="js/app.js?v=10"></script>
 <script src="js/proxy.js"></script>
 <script src="js/tabs.js?v=9"></script>
 <script src="js/search.js"></script>
-<script src="js/extras.js?v=2"></script>
-<script src="js/extras2.js"></script>
+<script src="js/extras.js?v=9"></script>
+<script src="js/extras2.js?v=2"></script>
 <script src="js/cloak.js"></script>
-<script src="js/perks.js"></script>
+<script src="js/perks.js?v=1"></script>
 <script src="js/analytics.js"></script>
 <script src="js/games-data.js"></script>
 <script src="js/games.js"></script>
@@ -192,7 +216,7 @@
 <script src="js/settings.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="js/chat-api.js?v=8"></script>
-<script src="js/chat.js?v=8"></script>
+<script src="js/chat.js?v=10"></script>
 <script src="js/router.js"></script>
 <script src="js/guide.js"></script>
 <script src="winter/winter.js"></script>

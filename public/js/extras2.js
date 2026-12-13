@@ -5,7 +5,7 @@ $('#nx').onclick=()=>nt.close();
 $('#open-notes').onclick=()=>{nta.value=store.get('notes','');nt.showModal();nta.focus()};
 nta.oninput=()=>store.set('notes',nta.value);
 
-/* wallpapers: tiny pixel scenes drawn on a canvas, tinted by the current copper stage */
+/* wallpapers: tiny pixel scenes drawn on a canvas, tinted by the current accent */
 const W=$('#wall'),wx=W.getContext('2d');W.width=192;W.height=108;
 const rng=seed=>()=>(seed=seed*16807%2147483647)/2147483647;
 const px=(x,y,w,h,c)=>{wx.fillStyle=c;wx.fillRect(x,y,w,h)};
@@ -32,7 +32,7 @@ function drawWall(){
   W.style.display=WALLS[n]?'block':'none';
   if(WALLS[n])WALLS[n](rng(7),getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
 }
-new MutationObserver(drawWall).observe(document.documentElement,{attributes:true,attributeFilter:['data-stage']});
+new MutationObserver(drawWall).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','style']});
 drawWall();
 
 /* settings row */

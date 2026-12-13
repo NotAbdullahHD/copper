@@ -14,9 +14,12 @@
 <meta property="og:url" content="https://copper.gghh.workers.dev/">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAABACAYAAABcIPRGAAACi0lEQVR4nO1aPWsVQRTdj1mD+TIKFq/SIgY/OokIQYJobBTS2AVtJIHYRlBsLOzyD8Qilf4AMSatWKidjaApgs0ziahE39u3ydt9O2N9zoMdHi5cBuZ0d2b2zpy9987cO7thUDOePbljqvqXn74I65wvqlOZBDwBaai6FV5sjNetshLOW8ATkEbtMfDh63bdKivhvAU8AWlY85LPa/chtxlLMGyyVhvkJCSVJBalBjmi/la3B/KllZeVa3TeAp6ANKznwIhCjkcVuuRO8yc+YNDHkygGOS9LkIcU91eWE31w3gKegDSsMdD88g3kGF08mFndgKB4OHcBnHjh8mkYP726CeMf3cDxt6dP2ZYEcN4CnoA0rDGgC97X8Rx4cP0c+PDZxjHoLzTu6yvXzmNDLwfx/VbTtiSA8xbwBKRhjQFO7xPKXRZnp0DuFpjrdCm3uXdlEuSP5PP7hxgTNjhvAU9AGuHbxzfBSYcT5KRo3x8fxbtPbUnfueY1VCRrjedMO21hf4ATZAXKzlvAE5CGSn+l0KApBjiXKSZwn4/IyY0xJOOEmhsI7b8ZLjBG/VlO90qV2hyAJyANRSVuQFeXQWiq920eH1h8/tP2Lg6n/jMnj4Mc0Tvm6Zy3gCcgDZUeHECDOYIlAu/ao2YI5O+/MXeJqYBonMDcqaS705LqhSzvgpzE+I7THL8fOG8BT0Aaan2vAw0x18CU69ydGAPZUK7UoXOiQzWyivCd9TT2v9rBb250DPWdO85bwBOQxsD/r71ZvopOTz5/6/m7Sp2vl2bhefbxecvzDOct4AlIY+D/hf608dzgu1Mb+nKvQRdAcN4CnoA0Bo6BzR//FwMb9LzlmsgK5y3gCUjjH2dCw1yGxO66AAAAAElFTkSuQmCC">
-<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&amp;family=Comic+Neue:wght@400;700&amp;family=Comic+Relief:wght@400;700&amp;family=Fredoka:wght@300..700&amp;family=Mali:wght@400;600&amp;family=Patrick+Hand&amp;family=Playpen+Sans:wght@100..800&amp;family=Shantell+Sans:wght@300..800&amp;family=Short+Stack&amp;family=Sniglet:wght@400;800&amp;display=swap">
+<link rel="stylesheet" href="css/style.css?v=11">
 <link rel="stylesheet" href="winter/winter.css">
-<script>try{const r=document.documentElement,g=k=>JSON.parse(localStorage.getItem('copper.'+k)),a=g('accent'),t=g('theme')||'dark';r.dataset.theme=t==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):t;if(a)r.style.setProperty('--accent',a)}catch(e){}</script>
+<script>try{const r=document.documentElement,g=k=>JSON.parse(localStorage.getItem('copper.'+k)),a=g('accent'),t=g('theme')||'dark',f=g('font');r.dataset.theme=t==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):t;if(a)r.style.setProperty('--accent',a);if(f)r.style.setProperty('--font-main',f)}catch(e){}</script>
 </head>
 <body>
 
@@ -99,6 +102,19 @@
   <div class="set"><span>shortcuts</span><span class="seg"><button id="s-reset">reset shortcuts</button></span></div>
   <div class="set"><span>everything</span><span class="seg"><button id="s-clear">clear all data</button></span></div></div>
   <div class="sp" data-p="appearance"><div class="set"><span>theme</span><span class="seg" id="s-theme"><button data-v="system">system</button><button data-v="light">light</button><button data-v="dark">dark</button></span></div>
+  <div class="set"><span>font</span><select id="s-font" aria-label="Font">
+    <option value="'Pixelify Sans','Courier New',monospace" style="font-family:'Pixelify Sans'">pixel (default)</option>
+    <option value="'Comic Neue',sans-serif" style="font-family:'Comic Neue'">Comic Neue</option>
+    <option value="'Comic Relief',sans-serif" style="font-family:'Comic Relief'">Comic Relief</option>
+    <option value="'Fredoka',sans-serif" style="font-family:'Fredoka'">Fredoka</option>
+    <option value="'Patrick Hand',sans-serif" style="font-family:'Patrick Hand'">Patrick Hand</option>
+    <option value="'Playpen Sans',sans-serif" style="font-family:'Playpen Sans'">Playpen Sans</option>
+    <option value="'Short Stack',sans-serif" style="font-family:'Short Stack'">Short Stack</option>
+    <option value="'Sniglet',sans-serif" style="font-family:'Sniglet'">Sniglet</option>
+    <option value="'Bubblegum Sans',sans-serif" style="font-family:'Bubblegum Sans'">Bubblegum Sans</option>
+    <option value="'Mali',sans-serif" style="font-family:'Mali'">Mali</option>
+    <option value="'Shantell Sans',sans-serif" style="font-family:'Shantell Sans'">Shantell Sans</option>
+  </select></div>
   <div class="set acc-set"><span>accent</span><div class="acc-row" id="s-acc"><button class="acc" data-v="default"><i></i>default</button><button class="acc" data-v="slate" style="--c:#a9b6ca"><i></i>slate</button><button class="acc" data-v="ember" style="--c:#e6b58c"><i></i>ember</button><button class="acc" data-v="moss" style="--c:#a9c8a5"><i></i>moss</button><button class="acc" data-v="rose" style="--c:#f2a8c2"><i></i>rose</button><button class="acc" data-v="violet" style="--c:#bda6f2"><i></i>violet</button><button class="acc" data-v="ocean" style="--c:#9ad6dc"><i></i>ocean</button><button class="acc" data-v="midnight" style="--c:#94a0f5"><i></i>midnight</button><button class="acc" data-v="crimson" style="--c:#f394a4"><i></i>crimson</button><label class="acc" data-v="custom"><i><input type="color" id="s-acc-custom" aria-label="custom accent"></i>custom</label></div></div>
   <div class="set"><span>copper</span><span class="seg" id="s-pat"><button data-s="auto">auto</button><button data-s="0">fresh</button><button data-s="1">exposed</button><button data-s="2">weathered</button><button data-s="3">oxidized</button></span></div>
   <div class="set"><span>wallpaper</span><span class="seg" id="s-wall"><button data-v="none">none</button><button data-v="night">night</button><button data-v="cave">cave</button><button data-v="desert">desert</button></span></div>
@@ -117,7 +133,7 @@
   <div class="set"><span>panic goes to</span><input id="pk-url" placeholder="https://classroom.google.com"></div>
   <p class="hint">Press the key anywhere in Copper (or inside a proxied page) to jump away at once. Use a symbol, not a letter. It can't work inside embedded games.</p></div>
   <div class="sp" data-p="credit"><div class="cr">
-  <p>games · ShadowDevLabs/files (3kh0 game files) and sslightly web ports<br>manga · MangaDex<br>movies · TMDB<br>streams · our own movies api (VixSrc, VidRock, VidSpark, 2Embed)<br>chat · Supabase<br>proxies · Scramjet and Ultraviolet (Mercury Workshop, Titanium Network)<br>fonts · Pixelify Sans and DM Mono (SIL Open Font License)<br>icons · Lucide<br>site icons · Google</p>
+  <p>games · ShadowDevLabs/files (3kh0 game files) and sslightly web ports<br>manga · MangaDex<br>movies · TMDB<br>streams · our own movies api (VixSrc, VidRock, VidSpark, 2Embed)<br>chat · Supabase<br>proxies · Scramjet and Ultraviolet (Mercury Workshop, Titanium Network)<br>fonts · Pixelify Sans and DM Mono (SIL Open Font License), and the Google Fonts list<br>icons · Lucide<br>site icons · Google</p>
   <p class="tm">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
   <p class="tm"><a href="/privacy.html" target="_blank" rel="noopener noreferrer">privacy</a></p></div></div>
   </div></div></dialog>
@@ -164,7 +180,7 @@
 <script src="js/proxy.js"></script>
 <script src="js/tabs.js?v=9"></script>
 <script src="js/search.js"></script>
-<script src="js/extras.js"></script>
+<script src="js/extras.js?v=1"></script>
 <script src="js/extras2.js"></script>
 <script src="js/cloak.js"></script>
 <script src="js/perks.js"></script>

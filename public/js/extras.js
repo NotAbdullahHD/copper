@@ -7,7 +7,7 @@ function syncSettings(){
   $('#s-eng').value=store.get('engine',DEFAULT_ENGINE);$('#s-se').value=store.get('search','bing');
   const w=store.get('wax',null);
   document.querySelectorAll('#s-pat button').forEach(b=>b.classList.toggle('on',b.dataset.s===(w===null?'auto':String(w))));
-  paintTheme();paintAccent();
+  paintTheme();paintAccent();paintFont();
 }
 $('#open-set').onclick=()=>{syncSettings();st.showModal()};
 $('#s-eng').onchange=e=>{store.set('engine',e.target.value);store.set('engmem',{});toast('engine · '+e.target.value+' (applies on next load)')};
@@ -38,7 +38,12 @@ $('#s-acc').onclick=e=>{const b=e.target.closest('.acc');if(!b||b.dataset.v==='c
   store.set('accent',b.dataset.v==='default'?null:ACC[b.dataset.v]);paintAccent()};
 $('#s-acc-custom').oninput=e=>{store.set('accent',e.target.value);paintAccent()};
 matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if(store.get('theme','dark')==='system')paintTheme()});
-paintTheme();paintAccent();
+/* one font for the whole UI: body, inputs and buttons all read --font-main */
+function paintFont(){const sel=$('#s-font'),v=store.get('font',null);
+  const o=[...sel.options].find(o=>o.value===v)||sel.options[0];
+  root.style.setProperty('--font-main',o.value);sel.value=o.value}
+$('#s-font').onchange=()=>{const sel=$('#s-font');store.set('font',sel.value);paintFont();toast('font · '+sel.selectedOptions[0].textContent)};
+paintTheme();paintAccent();paintFont();
 $('#s-reset').onclick=()=>{links=DEFAULTS.map(([n,u])=>({n,u}));store.set('links',links);render();toast('shortcuts reset')};
 $('#s-clear').onclick=()=>{if(confirm('Clear all Copper data in this browser?')){
   Object.keys(localStorage).filter(k=>k.startsWith('copper.')).forEach(k=>localStorage.removeItem(k));location.reload()}};

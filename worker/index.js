@@ -14,6 +14,23 @@ const ALLOWED = [
   'https://copper.netlify.app',        // netlify mirror
   'https://copper.vercel.app',         // vercel mirror
   'https://copper-start.surge.sh',     // surge mirror (npm run deploy:surge)
+  'https://copper-2012.surge.sh',
+  'https://copper-school.surge.sh',
+  // deed.page mirrors (one PUT, permanent)
+  'https://copper-start.deed.page',
+  'https://copper-2012.deed.page',
+  'https://copper-school.deed.page',
+  'https://copper-desk.deed.page',
+  // iko.run mirrors (sandboxed bundle)
+  'https://copper-start.iko.run',
+  'https://copper-2012.iko.run',
+  'https://copper-school.iko.run',
+  'https://copper-desk.iko.run',
+  'https://copper-hall.iko.run',
+  // here.now spare links (anonymous, expire after 24 hours)
+  'https://lapis-oasis-gkm6.here.now',
+  'https://tawny-ledger-72zy.here.now',
+  'https://merry-brook-3c79.here.now',
 ];
 const VERSION = 13; // bump when the browser side needs something new; Copper warns if your deployed copy is older
 const SKIP = /^(data:|javascript:|#|mailto:|tel:|blob:|about:)/i;

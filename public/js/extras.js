@@ -39,10 +39,11 @@ $('#s-acc').onclick=e=>{const b=e.target.closest('.acc');if(!b||b.dataset.v==='c
 $('#s-acc-custom').oninput=e=>{store.set('accent',e.target.value);paintAccent()};
 matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if(store.get('theme','dark')==='system')paintTheme()});
 /* one font for the whole UI: body, inputs and buttons all read --font-main */
-function paintFont(){const sel=$('#s-font'),v=store.get('font',null);
-  const o=[...sel.options].find(o=>o.value===v)||sel.options[0];
+function paintFont(v){const sel=$('#s-font'),want=v===undefined?store.get('font',null):v;
+  const o=[...sel.options].find(o=>o.value===want)||sel.options[0];
   root.style.setProperty('--font-main',o.value);sel.value=o.value}
-$('#s-font').onchange=()=>{const sel=$('#s-font');store.set('font',sel.value);paintFont();toast('font · '+sel.selectedOptions[0].textContent)};
+// apply the pick at once, so the font still changes where storage is blocked (an embedded sandbox)
+$('#s-font').onchange=()=>{const sel=$('#s-font');store.set('font',sel.value);paintFont(sel.value);toast('font · '+sel.selectedOptions[0].textContent)};
 paintTheme();paintAccent();paintFont();
 $('#s-reset').onclick=()=>{links=DEFAULTS.map(([n,u])=>({n,u}));store.set('links',links);render();toast('shortcuts reset')};
 $('#s-clear').onclick=()=>{if(confirm('Clear all Copper data in this browser?')){

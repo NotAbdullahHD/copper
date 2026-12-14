@@ -72,7 +72,7 @@ const GAMES=[
 /* three more that read from another shelf, each on its own page */
 ["Angry Birds", "https://bikesense.org/games/v1/gm/quasar/storage/html/angrybirds/index.html", "arcade", 6, "hot", "slingshot birds pigs", ""],
 ["Battleships", "https://bikesense.org/games/v1/gm/selenite/battleships/index.html", "strategy", 205, "hot", "battleship navy sink fleet", ""],
-["Counter-Strike 1.6", "https://bikesense.org/games/v1/gm/quasar/storage/html/cs/index.html", "action", 28, "hot", "cs counterstrike half life shooter", ""]
+["Counter-Strike 1.6", "https://bikesense.org/games/v1/gm/quasar/storage/html/cs/index.html", "action", 28, "hot", "cs counterstrike half life shooter", ""],
 /* the rest of the library: the titles a big collection names, read from the same
    githack host as everything above. Every row was checked to have a live page. */
 ["2048 Multitask", "2048-multitask", "arcade", 312, "", "2048 multitask", ""],

@@ -31,10 +31,15 @@ const ALLOWED = [
   'https://laced-haumea-8k67y.ship.place',
   'https://gold-trouser-esz4m.ship.place',
   'https://rapid-pizza-es3mq.ship.place',
+  'https://neon-grin-g5iz8.ship.place',
+  'https://jet-sunday-y9aqp.ship.place',
+  'https://jelly-cymbal-k9p6l.ship.place',
   // here.now spare links (anonymous, expire after 24 hours)
   'https://lapis-oasis-gkm6.here.now',
   'https://tawny-ledger-72zy.here.now',
   'https://merry-brook-3c79.here.now',
+  'https://tidal-yoga-hcx7.here.now',
+  'https://placid-fresco-rzp6.here.now',
 ];
 const VERSION = 13; // bump when the browser side needs something new; Copper warns if your deployed copy is older
 const SKIP = /^(data:|javascript:|#|mailto:|tel:|blob:|about:)/i;

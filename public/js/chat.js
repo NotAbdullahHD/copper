@@ -9,14 +9,14 @@ const BOT='00000000-0000-0000-0000-00000000c0b0';
 const QUICK=['👍','😂','🔥','👀','🎉','💀','😮','🧡'];
 /* avatar decorations: an animated frame around a picture. To add one: drop the png in public/img/deco/, add it here,
    and add a ".ad-<id>{background-image:url(../img/deco/<id>.png)}" line in style.css. Its id is what gets saved in the profile. */
-const DECOS=[{id:'',name:'none'},{id:'raur',name:'raur',fresh:true},{id:'blaze',name:'blaze',fresh:true}];
+const DECOS=[{id:'',name:'none'},{id:'raur',name:'raur'},{id:'blaze',name:'blaze'},{id:'catears',name:'cat ears',fresh:true},{id:'sakura',name:'sakura blade',fresh:true},{id:'neon',name:'neon ring',fresh:true}];
 /* profile effects: an animated image laid over the whole profile card. To add one: drop the png in public/img/deco/, add it here and add a ".fx-<id>{background-image:url(../img/deco/<id>.png)}" line in style.css */
-const FX=[{id:'',name:'none'},{id:'intro',name:'intro',fresh:true}];
+const FX=[{id:'',name:'none'},{id:'intro',name:'intro'},{id:'skull',name:'flame skull',fresh:true}];
 const localFx=()=>{try{return localStorage.getItem('copper.chat.fx')||''}catch{return''}};
 const localDeco=()=>{try{return localStorage.getItem('copper.chat.deco')||''}catch{return''}};
 const fxOf=p=>{if(!p)return'';if(p.profile_decoration!=null)return p.profile_decoration;return me&&p.id===me.id&&!ChatAPI.effectsSaved?localFx():''};
 const fxLayer=id=>el('div','fx fx-'+id);
-// the decoration someone wears. Until supabase/chat-v6-profile.sql has been run it is kept on this device (and only you see it)
+// the decoration someone wears. Until supabase/chat-v8-automod.sql (it also adds the profile columns) has been run it is kept on this device (and only you see it)
 const decoOf=p=>{if(!p)return'';if(p.avatar_decoration!=null)return p.avatar_decoration;return me&&p.id===me.id&&!ChatAPI.decorationsSaved?localDeco():''};
 const RESERVED=['admin','mod','moderator','owner','copper','system','staff','support','everyone','here','helper','bot','copperbot'];
 const ROLE_LABEL={owner:'owner',admin:'admins',mod:'mods',vip:'vip',og:'og'};
@@ -50,6 +50,11 @@ const ICON={
   x:'<path d="M18 6 6 18" /> <path d="m6 6 12 12" />',
   plus:'<path d="M5 12h14" /> <path d="M12 5v14" />',
   camera:'<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" /> <circle cx="12" cy="13" r="3" />',
+  volume:'<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />',
+  mic:'<path d="M12 19v3" /> <path d="M19 10v2a7 7 0 0 1-14 0v-2" /> <rect x="9" y="2" width="6" height="13" rx="3" />',
+  micoff:'<path d="M12 19v3" /> <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33" /> <path d="M16.95 16.95A7 7 0 0 1 5 12v-2" /> <path d="M18.89 13.23A7 7 0 0 0 19 12v-2" /> <path d="m2 2 20 20" /> <path d="M9 9v3a3 3 0 0 0 5.12 2.12" />',
+  headphones:'<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />',
+  headoff:'<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /> <path d="m2 2 20 20" />',
   undo:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" />'};
 const icon=(n,cls='ico',px=16)=>{const s=el('span',cls);s.innerHTML=`<svg viewBox="0 0 24 24" width="${px}" height="${px}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]||''}</svg>`;return s};
 
@@ -118,7 +123,7 @@ $('#ch-members').onclick=()=>{chb.classList.remove('show-left');chb.classList.to
 $('#ch-menu').onclick=()=>{chb.classList.remove('show-members');chb.classList.toggle('show-left')};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&ch.classList.contains('on')&&!document.querySelector('dialog[open]')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){if(panel)closePanel();else closeChat()}});
 function unsub(keepPresence=true){[offScope,offFriends,offDms,offAll].forEach(f=>f&&f());offScope=offFriends=offDms=offAll=null;if(!keepPresence)presenceOff();if(offTyping){offTyping.off();offTyping=null}}
-function closeChat(){closePanel();closeMent();if(me&&cur&&cur.t==='channel')markSeen(cur.c.id);ch.classList.remove('on');unsub()}   // free the connections while the page is closed. your online dot stays
+function closeChat(){closePanel();closeMent();if(window.CopperVoice)CopperVoice.stop();if(me&&cur&&cur.t==='channel')markSeen(cur.c.id);ch.classList.remove('on');unsub()}   // free the connections while the page is closed. your online dot stays
 async function openChat(){
   ch.classList.add('on');
   if(!started){started=true;return boot()}
@@ -163,6 +168,7 @@ function presenceOff(){if(offPres){try{offPres()}catch{}offPres=null}}
 function connect(){
   unsub();
   presenceOn();
+  if(window.CopperVoice)CopperVoice.start(me);
   renderMembers();counts();   // the presence channel may still be running from an earlier visit, so paint the list now too
   offAll=ChatAPI.onAll(onAny);
   offFriends=ChatAPI.onFriends(async()=>{
@@ -313,9 +319,9 @@ function drawAccountPanel(box){
   const dirtyBar=el('div','ac-dirty');dirtyBar.append(el('span','','you have unsaved changes'),reset,save);
   const bioRow=row('about me','A few words about you, up to 190 characters.');bioRow.classList.add('stack');bioRow.append(bio,cnt);
   const avCtl=el('div','ac-col');avCtl.append(avUp,gl);
-  const decoNote=ChatAPI.decorationsSaved===false?'Only you can see it until the owner runs chat-v6-profile.sql in Supabase.':'An animated frame around your picture. Everyone sees it.';
+  const decoNote=ChatAPI.decorationsSaved===false?'Only you can see it until the owner runs chat-v8-automod.sql in Supabase.':'An animated frame around your picture. Everyone sees it.';
   const wide=r=>{r.classList.add('stack','wide');return r};   // the picker takes the full width under its label
-  const fxNote=ChatAPI.effectsSaved===false?'Only you can see it until the owner runs chat-v7-effects.sql in Supabase.':'An animation over your whole profile card. Everyone sees it when they open your profile.';
+  const fxNote=ChatAPI.effectsSaved===false?'Only you can see it until the owner runs chat-v8-automod.sql in Supabase.':'An animation over your whole profile card. Everyone sees it when they open your profile.';
   form.append(row('display name','Shown above your username.',dn),row('pronouns','Optional.',pr),bioRow,row('name color','Your name in chat and the color of your banner.',sw),
     row('profile picture','Cropped to a square. Or pick a golem.',avCtl),wide(row('avatar decoration',decoNote,dc)),wide(row('profile effect',fxNote,fxg)),row('banner','Cropped to a wide 3:1 strip.',bnUp),err,dirtyBar);
   const isDirty=()=>dn.value.trim()!==base.display_name||pr.value.trim()!==base.pronouns||bio.value.trim()!==base.bio||v.color!==base.color||v.avatar!==base.avatar||
@@ -391,6 +397,7 @@ function drawAccountPanel(box){
 }
 async function signOut(){
   document.querySelectorAll('dialog[open]:not(#st)').forEach(d=>d.close());unsub(false);closePanel();
+  if(window.CopperVoice){await CopperVoice.leave(true).catch(()=>{});CopperVoice.stop()}
   try{await ChatAPI.signOut()}catch{}
   me=null;people.clear();friends=[];dms=[];cur=null;msgs=[];nodeCache.clear();unread.clear();mentions.clear();seen={};pmeta={};started=true;showAuth();$('#ch-counts').textContent='';
   const sp=$('#sp-account');if(sp&&$('#st').open)renderAccount(sp);
@@ -402,7 +409,7 @@ function layout(){
   const back=el('button','ib cl-back');back.type='button';back.title='back to Copper';back.append(icon('back'));back.onclick=closeChat;
   const tt=el('div','cl-title');tt.append(el('b','','copper'));const cn=el('small','');cn.id='cl-counts';tt.append(cn);
   const top=el('div','cl-top');top.append(back,tt);
-  left.append(top,el('div','cl-scroll'),el('div','cl-me'));
+  left.append(top,el('div','cl-scroll'),el('div','cl-voice'),el('div','cl-me'));
   const chat=el('div','cl-chat'),head=el('div','cl-head'),list=el('div','cmsgs'),jump=el('button','cl-jump','new messages ↓'),rep=el('div','cl-reply'),notice=el('div','cl-notice'),typ=el('div','cl-typing'),bb=el('div','cl-bar'),box=el('div','cl-box'),inp=el('textarea');
   inp.rows=1;inp.maxLength=500;inp.id='ch-in';inp.autocomplete='off';const count=el('small','cl-count','');jump.type='button';
   const gifB=el('button','cb gifb','GIF');gifB.type='button';gifB.title='send a GIF';gifB.onclick=e=>{e.stopPropagation();openPanel('gif')};
@@ -492,8 +499,8 @@ function renderLeft(){
   const s=bar('.cl-scroll'),m=bar('.cl-me');if(!s||!me)return;
   const keep=s.scrollTop,pend=pendingIn().length,parts=[];
   const fr=el('button','chn fr'+(cur&&cur.t==='friends'?' on':''));fr.append(icon('friends'),el('span','nm','friends'));if(pend)fr.append(el('em','pill',String(pend)));fr.onclick=()=>go({t:'friends'});parts.push(fr);
-  channelPanel(parts);dmPanel(parts);
-  s.replaceChildren(...parts);s.scrollTop=keep;
+  channelPanel(parts);voicePanel(parts);dmPanel(parts);
+  s.replaceChildren(...parts);s.scrollTop=keep;renderVoiceBar();
   const info=el('div','cl-meinfo'),line=el('div','cl-line');line.append(nameEl(me));const rb=roleBadge(me.role);if(rb)line.append(rb);
   info.append(line,el('small','st',myStatus()||'online'));
   const gear=el('button','ib');gear.append(icon('gear'));gear.title='settings';gear.onclick=()=>openAccountSettings();
@@ -515,6 +522,38 @@ function channelPanel(parts){
     });
   });
 }
+/* ---------- voice channels (see voice.js: no database, people talk straight to each other) ---------- */
+function voicePanel(parts){
+  const V=window.CopperVoice;if(!V)return;
+  parts.push(el('div','cl-cat static','voice channels'));
+  V.ROOMS.forEach(r=>{
+    const list=V.members(r.id),here=V.room===r.id,full=list.length>=V.MAX&&!here;
+    const b=el('button','chn vc'+(here?' on':''));b.type='button';b.title=full?'this room is full':here?'click to leave':'click to join';
+    b.append(icon('volume'),el('span','nm',r.name));if(list.length)b.append(el('em','tag',list.length+'/'+V.MAX));
+    b.onclick=guard(async()=>{if(here)await V.leave();else await V.join(r.id);renderLeft()});parts.push(b);
+    list.forEach(m=>{
+      const p=prof(m.id),u=el('div','vc-u'+(V.isSpeaking(m.id)?' speak':''));u.dataset.vu=m.id;
+      u.append(avatarDot(p,22),el('span','nm',p.display_name));
+      if(m.deaf)u.append(icon('headoff','ico st',13));else if(m.mute)u.append(icon('micoff','ico st',13));
+      parts.push(u)});
+  });
+}
+function renderVoiceBar(){
+  const v=bar('.cl-voice'),V=window.CopperVoice;if(!v||!V)return;
+  const r=V.ROOMS.find(x=>x.id===V.room);v.classList.toggle('on',!!r);
+  if(!r){v.replaceChildren();return}
+  const others=V.members(r.id).filter(m=>m.id!==me.id).length;
+  const t=el('div','vc-t'),sub=el('small','',others===0?'waiting for others':V.linked>=others?'voice connected':'connecting…');
+  t.append(el('b','',r.name),sub);
+  const mk=(ic,title,on,fn)=>{const b=el('button','ib'+(on?' off':''));b.type='button';b.title=title;b.append(icon(ic,'ico',16));b.onclick=()=>{fn();renderVoiceBar();renderLeft()};return b};
+  v.replaceChildren(t,mk(V.muted?'micoff':'mic',V.muted?'unmute':'mute',V.muted,V.toggleMute),mk(V.deaf?'headoff':'headphones',V.deaf?'undeafen':'deafen',V.deaf,V.toggleDeaf),
+    mk('x','leave voice',false,()=>V.leave()));
+}
+if(window.CopperVoice){
+  CopperVoice.onChange(()=>{if(me&&chb.querySelector('.cl-left'))renderLeft()});
+  CopperVoice.onSpeak(()=>chb.querySelectorAll('[data-vu]').forEach(u=>u.classList.toggle('speak',CopperVoice.isSpeaking(u.dataset.vu))));
+}
+
 function dmPanel(parts){
   const sorted=[...dms].sort((a,b)=>(b.last_message_at||'').localeCompare(a.last_message_at||''));
   const h=el('div','cl-cat static','direct messages');parts.push(h);

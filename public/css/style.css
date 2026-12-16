@@ -942,7 +942,6 @@ dialog.st{width:min(420px,94vw)}
 #st .setup h2{margin-bottom:6px}
 #sp-account .mg-empty{padding:40px 0}
 #sp-account .pc{margin:2px 0 14px}
-#sp-account .pc-banner{height:84px}
 .ac-welcome{margin:0 0 12px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:var(--r-sm);color:var(--text)}
 .ac{align-items:flex-start;gap:22px}
 .ac-l{display:grid;gap:3px;flex:1;min-width:0}.ac-l b{font-weight:500;color:var(--text);font-size:13px}.ac-l small{font-size:11.5px;line-height:1.45;color:var(--muted)}
@@ -971,6 +970,9 @@ dialog.st{width:min(420px,94vw)}
 .ad-ring{position:absolute;inset:calc(var(--s)*-.1);z-index:2;background:center/contain no-repeat;pointer-events:none}
 .ad-raur{background-image:url(../img/deco/raur.png)}
 .ad-blaze{background-image:url(../img/deco/blaze.png)}
+.ad-catears{background-image:url(../img/deco/catears.png)}
+.ad-sakura{background-image:url(../img/deco/sakura.png)}
+.ad-neon{background-image:url(../img/deco/neon.png)}
 .pa .pd{z-index:3}
 .cm>.ad{margin-top:2px}.cp .ad,.chn .ad{flex:none}
 .cmsgs,.cl-scroll,.cl-right,.cl-friends{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
@@ -1054,7 +1056,7 @@ dialog.pp .set-x{display:grid;place-items:center;width:28px;height:28px;border-r
 .pc-edit.bn{right:10px;top:10px}.pc-edit.rm{right:10px;top:46px;padding:6px}
 .pc-edit.av{inset:5px;border-radius:50%;justify-content:center;padding:0;z-index:4}
 @media(hover:none){.pc-edit{opacity:1}.pc-edit.av{opacity:.0}}
-.ac-pv{display:grid;gap:12px;margin-bottom:6px}
+.ac-pv{display:grid;gap:12px;margin-bottom:16px}
 .ac-mp{padding:12px 14px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r)}
 .ac-mp .cm{padding:2px 0;margin:0;background:none}.ac-mp .cm:hover{background:none}
 .deco-grid{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
@@ -1062,23 +1064,25 @@ dialog.pp .set-x{display:grid;place-items:center;width:28px;height:28px;border-r
 .deco-tile:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));transform:translateY(-1px)}
 .deco-tile.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--bg))}
 .deco-tile small{font-size:11.5px;color:var(--text)}
-.ntag{position:absolute;top:7px;right:8px;font:600 9px var(--font-main);font-style:normal;letter-spacing:.04em;background:var(--accent);color:#120a04;border-radius:8px;padding:1px 6px}
+.ntag{position:absolute;top:7px;right:8px;font:600 9px var(--font-main);font-style:normal;letter-spacing:.04em;background:var(--accent);color:#120a04;border-radius:8px;padding:1px 6px;z-index:5}
 .ac-dirty{position:sticky;bottom:4px;z-index:6;display:flex;align-items:center;gap:10px;margin-top:16px;padding:10px 12px 10px 16px;background:var(--surface);border:1px solid color-mix(in srgb,var(--accent) 55%,var(--line));border-radius:12px;box-shadow:0 10px 30px #000a;
   opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .18s ease,transform .18s ease}
 .ac-dirty.on{opacity:1;transform:none;pointer-events:auto}
 .ac-dirty span{flex:1;font-size:12.5px}
 @media(prefers-reduced-motion:reduce){.ac-dirty{transition:none}}
 #sp-account .pc-banner{height:108px}
-.ac-pv{margin-bottom:16px}
 
 /* profile effect: your own animated image over the whole profile card, as it is */
 .pc{position:relative}
-.fx{position:absolute;inset:0;z-index:4;pointer-events:none;background:url(../img/deco/profile-intro.png) center top/cover no-repeat}
+.fx{position:absolute;inset:0;z-index:4;pointer-events:none;background:center top/cover no-repeat;animation:fxIn .7s ease-out both}
+.fx-intro{background-image:url(../img/deco/profile-intro.png)}
+.fx-skull{background-image:url(../img/deco/profile-skull.png)}
+@keyframes fxIn{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.fx{animation:none}}
 .fx-prev{position:relative;display:block;width:76px;height:128px;border-radius:8px;overflow:hidden}
 .fx-tile{padding:10px}.fx-tile small{margin-top:2px}
 .ac.wide .ac-c{width:100%;align-items:stretch}
 .ac.wide .deco-grid{justify-content:flex-start}
-.ntag{z-index:5}
 
 /* @everyone */
 .mn.all{background:color-mix(in srgb,var(--accent) 26%,transparent);color:var(--accent);border-radius:4px;padding:0 4px;font-weight:600;cursor:default}
@@ -1106,3 +1110,16 @@ dialog.pp .set-x{display:grid;place-items:center;width:28px;height:28px;border-r
 .tcheck svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .tcard.on .tcheck{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.tcard,.tcheck{transition:none}}
+
+/* ---------- voice channels ---------- */
+.chn.vc .ico{opacity:.7}.chn.vc.on{color:var(--text)}.chn.vc.on .ico{color:#43d17a;opacity:1}
+.vc-u{display:flex;align-items:center;gap:8px;margin:1px 0 1px 18px;padding:3px 8px;border-radius:4px;color:var(--muted);font-size:12.5px;min-width:0}
+.vc-u .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vc-u .st{flex:none;opacity:.7}
+.vc-u .pa{flex:none}.vc-u .pd{display:none}
+.vc-u .cav{transition:box-shadow .15s}.vc-u.speak{color:var(--text)}
+.vc-u.speak .pa .cav{box-shadow:0 0 0 2px #43d17a;border-radius:50%}
+.cl-voice{display:none;align-items:center;gap:4px;padding:8px 10px 8px 12px;border-top:1px solid var(--line);background:color-mix(in srgb,#43d17a 7%,var(--bg))}
+.cl-voice.on{display:flex}
+.vc-t{flex:1;min-width:0;display:grid}.vc-t b{font:500 13px var(--font-main);color:#43d17a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vc-t small{font-size:11px;color:var(--muted)}
+.cl-voice .ib.off{color:#ff5a4e}

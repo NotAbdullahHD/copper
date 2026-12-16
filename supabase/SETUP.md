@@ -88,3 +88,16 @@ Friends page is the top item in the left list. DMs only work between friends (an
 - **Free plan pause:** projects pause after 7 days with no activity. Regular visitors keep it awake.
 - **Limits (free):** about 200 connected at once, 2 million realtime messages a month, 500 MB. Chat connections close whenever someone leaves the chat page.
 - **People's data:** username, optional recovery email, hashed password, profile, friends, DMs, messages. Anyone can erase theirs in chat → ⚙ → delete my account.
+
+## Auto moderation (chat-v8-automod.sql)
+Run `supabase/chat-v8-automod.sql` once (SQL Editor → paste → Run; safe to run again). It also adds the `avatar_decoration` / `profile_decoration` columns, so run it before the decorations are used.
+- Held, never posted: words from `automod_words`, invite / IP-logger links, more than 4 `@` pings, 12+ repeated characters, mostly-CAPITALS, the same text 3 times in 30 s. Edits are checked too.
+- Word, link and ping hits are **strikes** and show up in `#mod-log`. 3 strikes in 10 minutes = a 10 minute timeout. Mods, admins, the owner and the bot are never checked.
+- Words: `insert into public.automod_words (word) values ('word') on conflict do nothing;` · remove with `delete from public.automod_words where word = 'word';`. The starter list has strong swearing and scam phrases only; add the slurs you want blocked.
+- Off / on: `update public.bot_config set value = 'off' where key = 'automod';` (`'on'` to restore).
+
+## Voice channels (nothing to set up)
+Three rooms (lounge, gaming, chill), up to 6 people each. They need **no table and no SQL**: Supabase Realtime only carries who is in which room and the connection handshake (`public/js/voice.js`); the audio goes straight between people (WebRTC) and is never stored. It needs https.
+Free STUN is built in. People on strict networks (school wifi, some mobile data) may not connect without a TURN relay; add one in `config.local.js`: `COPPER_SUPABASE.turn = [{urls:'turn:host:3478', username:'..', credential:'..'}]`.
+Timed-out people are refused at join, but nothing on the server can remove someone who is already in a room.
+

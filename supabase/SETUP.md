@@ -101,3 +101,6 @@ Three rooms (lounge, gaming, chill), up to 6 people each. They need **no table a
 Free STUN is built in. People on strict networks (school wifi, some mobile data) may not connect without a TURN relay; add one in `config.local.js`: `COPPER_SUPABASE.turn = [{urls:'turn:host:3478', username:'..', credential:'..'}]`.
 Timed-out people are refused at join, but nothing on the server can remove someone who is already in a room.
 
+
+## Admin panel + IP bans (chat-v9-admin.sql)
+Run `supabase/chat-v9-admin.sql` once. Owner and admins get a "manage users" button in the left panel: every account with role, status and last IP, plus role change, 10 min timeout, ban / unban and IP ban. An IP ban also bans every other account seen on that IP and anyone who signs in from it later. The page reports the IP itself, so a technical user can fake it: it stops casual ban evasion, not a determined one.

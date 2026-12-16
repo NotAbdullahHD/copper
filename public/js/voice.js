@@ -54,11 +54,12 @@ async function join(id){
 }
 async function leave(quiet){
   if(!room&&!stream)return;
-  room=null;
-  [...peers.keys()].forEach(closePeer);
-  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
-  meters.forEach((m,k)=>dropMeter(k));speaking.clear();
-  deaf=false;track();if(!quiet)emit();
+  room=null;deaf=false;
+  try{[...peers.keys()].forEach(closePeer)}catch{}
+  try{if(stream)stream.getTracks().forEach(t=>t.stop())}catch{}
+  stream=null;
+  try{[...meters.keys()].forEach(dropMeter)}catch{}
+  speaking.clear();track();if(!quiet)emit();
 }
 function setMuted(v){muted=!!v;wasMuted=muted;if(stream)stream.getAudioTracks().forEach(t=>t.enabled=!muted&&!deaf);track();emit()}
 function setDeaf(v){ // deafen also mutes you, like on Discord; undeafen gives the mic back

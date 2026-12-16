@@ -191,6 +191,13 @@ window.ChatAPI={
   },
 
   /* ----- moderation ----- */
+  async recordIp(){ // tells the server which address you come from (used by IP bans)
+    if(this._ip)return;
+    try{const t=await(await fetch('https://www.cloudflare.com/cdn-cgi/trace')).text(),m=/^ip=(.+)$/m.exec(t);if(m){this._ip=m[1].trim();await sb.rpc('record_ip',{addr:this._ip})}}catch{}
+  },
+  adminUsers:()=>ok(sb.rpc('admin_users')),
+  async banIp(id){await ok(sb.rpc('ban_ip',{target:id,why:''}))},
+  async unbanIp(id){await ok(sb.rpc('unban_ip',{target:id}))},
   async ban(id,minutes){await ok(sb.rpc('ban_user',{target:id,minutes:minutes||null,why:''}))},
   async unban(id){await ok(sb.rpc('unban_user',{target:id}))},
   async setRole(id,role){await ok(sb.rpc('set_role',{target:id,new_role:role}))}

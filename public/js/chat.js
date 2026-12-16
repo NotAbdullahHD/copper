@@ -169,6 +169,7 @@ function connect(){
   unsub();
   presenceOn();
   if(window.CopperVoice)CopperVoice.start(me);
+  ChatAPI.recordIp();
   renderMembers();counts();   // the presence channel may still be running from an earlier visit, so paint the list now too
   offAll=ChatAPI.onAll(onAny);
   offFriends=ChatAPI.onFriends(async()=>{
@@ -499,6 +500,7 @@ function renderLeft(){
   const s=bar('.cl-scroll'),m=bar('.cl-me');if(!s||!me)return;
   const keep=s.scrollTop,pend=pendingIn().length,parts=[];
   const fr=el('button','chn fr'+(cur&&cur.t==='friends'?' on':''));fr.append(icon('friends'),el('span','nm','friends'));if(pend)fr.append(el('em','pill',String(pend)));fr.onclick=()=>go({t:'friends'});parts.push(fr);
+  if(myRank()>=4){const ad=el('button','chn fr');ad.append(icon('shieldcheck'),el('span','nm','manage users'));ad.onclick=openAdmin;parts.push(ad)}
   channelPanel(parts);voicePanel(parts);dmPanel(parts);
   s.replaceChildren(...parts);s.scrollTop=keep;renderVoiceBar();
   const info=el('div','cl-meinfo'),line=el('div','cl-line');line.append(nameEl(me));const rb=roleBadge(me.role);if(rb)line.append(rb);
@@ -522,6 +524,35 @@ function channelPanel(parts){
     });
   });
 }
+/* ---------- admin panel (owner + admins): everyone, roles, timeouts, bans, IP bans. The database re-checks every action. ---------- */
+async function openAdmin(){
+  if(myRank()<4)return;
+  const d=el('dialog','pp adm'),head=el('div','adm-h'),q=el('input'),list=el('div','adm-list'),x=el('button','ib');
+  q.placeholder='search users';x.type='button';x.append(icon('x'));x.onclick=()=>d.close();head.append(el('b','','manage users'),q,x);d.append(head,list);d.onclose=()=>d.remove();
+  let rows=[];
+  const draw=()=>{const f=q.value.trim().toLowerCase();list.replaceChildren(...rows.filter(u=>!f||u.username.includes(f)||(u.display_name||'').toLowerCase().includes(f)).map(row))};
+  const load=async()=>{try{rows=await ChatAPI.adminUsers();draw()}catch(e){toast(e.message,3000)}};
+  const run=(fn,msg)=>guard(async()=>{await fn();toast(msg,1800);await load()});
+  function row(u){
+    const r=el('div','adm-r'),info=el('div','adm-i'),act=el('div','adm-a');
+    const st=u.banned?(u.ban_until?'timed out':'banned'):'';
+    info.append(el('b','',u.display_name||u.username),el('small','','@'+u.username+' · '+u.role+(st?' · '+st:'')+(u.ip_banned?' · ip banned':'')+(u.ips&&u.ips.length?' · '+u.ips[0]:'')));
+    if(u.id!==me.id&&rank(u.role)<myRank()){
+      const sel=el('select');['member','og','vip','mod',...(myRank()>=5?['admin']:[])].forEach(v=>{const o=el('option','',v);o.value=v;sel.append(o)});
+      if(![...sel.options].some(o=>o.value===u.role)){const o=el('option','',u.role);o.value=u.role;sel.prepend(o)}sel.value=u.role;
+      sel.onchange=run(()=>ChatAPI.setRole(u.id,sel.value),'role changed');
+      const btn=(t,cls,fn)=>{const b=el('button','mg-btn '+cls,t);b.type='button';b.onclick=fn;return b};
+      act.append(sel,btn('timeout 10m','',run(()=>ChatAPI.ban(u.id,10),'timed out')),
+        u.banned?btn('unban','',run(()=>ChatAPI.unban(u.id),'unbanned')):btn('ban','warn',guard(async()=>{if(await ask({title:'ban @'+u.username+'?',text:'They cannot post until unbanned.',ok:'ban',danger:true})){await ChatAPI.ban(u.id,null);toast('banned',1800);await load()}})),
+        btn(u.ip_banned?'lift ip ban':'ip ban','warn',guard(async()=>{
+          if(u.ip_banned){await ChatAPI.unbanIp(u.id);toast('ip ban lifted',1800);return load()}
+          if(await ask({title:'ip ban @'+u.username+'?',text:'Bans them and every other account seen on the same IP, and anyone who signs in from it later.',ok:'ip ban',danger:true})){await ChatAPI.banIp(u.id);toast('ip banned',1800);await load()}})));
+    }
+    r.append(info,act);return r;
+  }
+  q.oninput=draw;openDialog(d);list.append(el('p','cl-none','loading…'));load();
+}
+
 /* ---------- voice channels (see voice.js: no database, people talk straight to each other) ---------- */
 function voicePanel(parts){
   const V=window.CopperVoice;if(!V)return;

@@ -223,6 +223,8 @@ a{text-decoration:none}
 .mg-desc,#g-card p,.mv-chip{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 .tile:not(.add),#sf{background:var(--surface)}
 #nav-back,#nav-fwd,#reload,#ext{color:var(--text);font-size:17px}
+#ext svg{width:17px;height:17px;display:block}
+#ext.on{color:var(--accent)}
 .grp{font:11px var(--font-main);letter-spacing:.1em;color:var(--accent);margin:20px 0 4px}.grp:first-of-type{margin-top:6px}
 .status{font:12px var(--font-main);color:var(--muted)}
 .mg-empty{display:grid;justify-items:center;gap:14px;margin-top:90px;text-align:center;color:var(--muted);font:13px var(--font-main)}

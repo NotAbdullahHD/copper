@@ -101,7 +101,7 @@ function watchReloads(t){
   if(t.loads.filter(x=>x.src===src).length<LOOP_HITS&&t.loads.length<LOOP_TOTAL)return;
   t.looped=true;t.loads=[];
   try{t.f.src='about:blank'}catch{}
-  if(t===tabs[act]){toast('this site keeps reloading itself · try ↗ open in a new tab',6000);hint()}
+  if(t===tabs[act]){toast('this site keeps reloading itself · open it in a new tab from the hint',6000);hint()}
 }
 function mkFrame(t){
   const f=document.createElement('iframe');f.referrerPolicy='no-referrer';f.allow='fullscreen';f.title='page';frames.append(f);
@@ -207,7 +207,23 @@ $('#reload').onclick=()=>{
   }
   load(t,t.u);
 };
-$('#ext').onclick=$('#hint-ext').onclick=()=>{
+/* The button at the end of the bar switches the whole window in and out of fullscreen. */
+const FS_MAX='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
+const FS_MIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>';
+function drawFs(){
+  const b=$('#ext');if(!b)return;
+  const on=!!document.fullscreenElement;
+  b.innerHTML=on?FS_MIN:FS_MAX;b.title=on?'Exit fullscreen':'Fullscreen';b.setAttribute('aria-label',b.title);b.classList.toggle('on',on);
+}
+$('#ext').onclick=()=>{
+  if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen().catch(()=>{});return}
+  const root=document.documentElement;
+  if(!root.requestFullscreen){toast('fullscreen is not available here');return}
+  const p=root.requestFullscreen();if(p&&p.catch)p.catch(()=>toast('fullscreen is blocked here'));
+};
+document.addEventListener('fullscreenchange',drawFs);
+drawFs();
+$('#hint-ext').onclick=()=>{
   const t=tabs[act];if(!t)return;
   const u=t.q?(SE[store.get('search','bing')]||SE.bing)+encodeURIComponent(t.q):t.u;
   window.open(u,'_blank','noopener');

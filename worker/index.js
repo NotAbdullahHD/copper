@@ -467,8 +467,8 @@ async function wikiImages(q, ss, signal) {
 async function findImages(q, ss, signal) {
   let why = '';
   try { const list = await ddgImages(q, ss, signal); if (list.length) return { list, why: 'ddg' }; why = 'empty'; } catch (e) { why = whyOf(e); }
-  try { const list = await openverseImages(q, ss, signal); if (list.length) return { list, why: 'openverse (' + why + ')' }; why += ' / openverse empty'; } catch (e) { why += ' / openverse ' + whyOf(e); }
   try { const list = await wikiImages(q, ss, signal); if (list.length) return { list, why: 'wiki (' + why + ')' }; why += ' / wiki empty'; } catch (e) { why += ' / wiki ' + whyOf(e); }
+  try { const list = await openverseImages(q, ss, signal); if (list.length) return { list, why: 'openverse (' + why + ')' }; why += ' / openverse empty'; } catch (e) { why += ' / openverse ' + whyOf(e); }
   const r = await fetch('https://www.bing.com/images/async?q=' + encodeURIComponent(q) + '&first=1&count=35&mmasync=1&setlang=en&cc=us&adlt=' + safeOf(ss), { headers: BING_OPTS, signal });
   if (!r.ok) throw new Error('bing images ' + r.status + ' / ddg ' + why);
   const seen = new Set(), out = [];
@@ -561,7 +561,7 @@ async function searchRoute(req, self, ctx) {
   if (!q) return new Response(JSON.stringify({ error: 'missing q' }), { status: 400, headers: { ...cors, 'content-type': ctype } });
   if (!ASK[asked]) return new Response(JSON.stringify({ error: 'unknown engine' }), { status: 400, headers: { ...cors, 'content-type': ctype } });
   const cache = caches.default;
-  const ck = new Request(`https://search.cache/v10/${json ? 'j' : 'h'}/${type}/${asked}/${safe}/${encodeURIComponent(q.toLowerCase())}`);
+  const ck = new Request(`https://search.cache/v11/${json ? 'j' : 'h'}/${type}/${asked}/${safe}/${encodeURIComponent(q.toLowerCase())}`);
   const hit = await cache.match(ck);
   if (hit) return new Response(hit.body, { headers: { ...cors, 'content-type': ctype } });
   const ctl = new AbortController();
@@ -570,7 +570,7 @@ async function searchRoute(req, self, ctx) {
   try {
     if (type === 'images') {
       const found = await findImages(q, safe, ctl.signal);
-      body = JSON.stringify({ q, images: found.list, why: found.why }); keep = found.list.length > 0;
+      body = JSON.stringify({ q, images: found.list }); keep = found.list.length > 0;
     } else if (type === 'videos') {
       const list = await findVideos(q, safe, ctl.signal);
       body = JSON.stringify({ q, videos: list }); keep = list.length > 0;

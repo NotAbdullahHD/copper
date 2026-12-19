@@ -96,6 +96,24 @@ body.viewing #view{display:flex}body.viewing #home,body.viewing .foot{display:no
 @media(prefers-reduced-motion:reduce){#frames::before{animation:none;opacity:0}#frames.busy::before{opacity:1;border-top-color:var(--line)}}
 #frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none}
 #frames iframe.on{display:block}
+/* ---------- proxy fault card ---------- */
+#fault{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:24px;background:#080808;color:#f5f5f4;font-family:var(--font-main),system-ui,sans-serif;overflow:auto}
+#fault[hidden]{display:none}
+.fault-card{width:min(580px,100%);background:#0e0d0c;border:1px solid #2b2521;border-top:2px solid #c98b5f;border-radius:8px;padding:24px 24px 22px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.fault-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fault-kicker{font:11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#c98b5f}
+.fault-stage{font:11px var(--mono);color:#8d8781}
+.fault-id{display:inline-block;margin-top:14px;padding:5px 9px;border:1px solid #332b26;border-radius:4px;background:#151211;color:#e0ad8e;font:12px var(--mono);letter-spacing:.04em}
+.fault-card h2{margin:14px 0 8px;font:600 24px/1.25 var(--serif);color:#f5f5f4}
+.fault-expl{margin:0;font-size:13.5px;line-height:1.6;color:#b8b1aa}
+.fault-url{margin-top:12px;font:11px var(--mono);color:#7f7770;overflow-wrap:anywhere}
+.fault-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.fault-btn{padding:9px 13px;border:1px solid #3a322d;border-radius:5px;background:#151211;color:#f5f5f4;font:12px var(--font-main);transition:border-color .15s,background .15s,color .15s}
+.fault-btn:hover{border-color:#c98b5f;color:#fff}
+.fault-btn.pri{background:#c98b5f;border-color:#c98b5f;color:#160d08;font-weight:600}
+.fault-btn.pri:hover{background:#daa078;color:#160d08}
+.fault-foot{margin-top:16px;font:10.5px var(--mono);color:#6f6660}
+@media(max-width:520px){.fault-card{padding:20px 16px}.fault-card h2{font-size:21px}.fault-actions .fault-btn{width:100%}}
 .tabs{height:32px;flex:none;display:flex;gap:4px;align-items:flex-end;padding:0 10px;overflow-x:auto;scrollbar-width:none}
 .tab{display:flex;align-items:center;gap:8px;height:28px;max-width:190px;padding:0 10px 0 12px;border-radius:5px 5px 0 0;font-size:12.5px;color:var(--muted);flex:none}
 .tab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

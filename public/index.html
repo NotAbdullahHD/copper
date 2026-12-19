@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&amp;family=Comic+Neue:wght@400;700&amp;family=Comic+Relief:wght@400;700&amp;family=Fredoka:wght@300..700&amp;family=Mali:wght@400;600&amp;family=Patrick+Hand&amp;family=Playpen+Sans:wght@100..800&amp;family=Shantell+Sans:wght@300..800&amp;family=Short+Stack&amp;family=Sniglet:wght@400;800&amp;display=swap">
-<link rel="stylesheet" href="css/style.css?v=19">
+<link rel="stylesheet" href="css/style.css?v=20">
 <link rel="stylesheet" href="winter/winter.css">
 <script>try{const r=document.documentElement,g=k=>JSON.parse(localStorage.getItem('copper.'+k)),a=g('accent'),t=g('theme')||'copper',f=g('font');r.dataset.theme=t;if(a)r.style.setProperty('--accent',a);if(f)r.style.setProperty('--font-main',f)}catch(e){}</script>
 </head>
@@ -81,7 +81,7 @@
     <button class="ib" id="ext" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
   </div>
   <div id="load"></div>
-  <div id="frames"></div>
+  <div id="frames"><div id="fault" class="fault" hidden role="alert" aria-live="assertive"></div></div>
   <div id="hint">Blank page? That site won't be framed — it opens better as a tab.<a id="hint-ext">Open in new tab ↗</a></div>
 </section>
 
@@ -201,8 +201,9 @@
 <script src="js/config.local.js"></script>
 <script src="js/overrides.js"></script>
 <script src="js/app.js?v=10"></script>
-<script src="js/proxy.js"></script>
-<script src="js/tabs.js?v=9"></script>
+<script src="js/faultCodes.js?v=1"></script>
+<script src="js/proxy.js?v=2"></script>
+<script src="js/tabs.js?v=10"></script>
 <script src="js/search.js"></script>
 <script src="js/extras.js?v=9"></script>
 <script src="js/extras2.js?v=2"></script>

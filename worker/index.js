@@ -50,6 +50,25 @@ const ALLOWED = [
 const VERSION = 14; // bump when the browser side needs something new; Copper warns if your deployed copy is older
 const SKIP = /^(data:|javascript:|#|mailto:|tel:|blob:|about:)/i;
 
+/* ---- proxy fault bridge -------------------------------------------------
+   A frame that cannot load gets a tiny black page that reports the fault code to Copper.
+   Copper then draws the error card with the reference ID and fallback buttons. */
+const FAULT_HEADERS = { 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin', 'cross-origin-embedder-policy': 'credentialless' };
+function faultCodeOf(err) {
+  const m = String(err && err.message || err || '').toLowerCase();
+  if (/enotfound|eai_noname|nxdomain|no such host|getaddrinfo|host not found/.test(m)) return 'DN01';
+  if (/cert|ssl|tls|x509|self[- ]signed/.test(m)) return /handshake|protocol|cipher/.test(m) ? 'TL02' : 'TL01';
+  if (/timed? ?out|timeout|etimedout|abort/.test(m)) return 'NT03';
+  if (/econnrefused|connection refused|connection reset|econnreset/.test(m)) return 'NT02';
+  if (/enetunreach|ehostunreach|network unreachable|unreachable|offline/.test(m)) return 'NT01';
+  return 'NT02';
+}
+function faultBridge(code, detail) {
+  const payload = JSON.stringify({ copperFault: { code, detail: String(detail || '').slice(0, 220) } }).replace(/</g, () => String.fromCharCode(92) + 'u003c');
+  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Copper proxy fault</title><style>html,body{height:100%;margin:0}body{display:grid;place-items:center;background:#080808;color:#c98b5f;font:13px ui-monospace,monospace}</style></head><body><p>Copper proxy fault ${code}</p><script>try{parent.postMessage(${payload},'*')}catch(e){}</script></body></html>`,
+    { status: 200, headers: { ...FAULT_HEADERS, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+}
+
 // Every proxied site shares this worker's origin, so their cookies would land in one jar and
 // overwrite each other. Give each site's cookies a short tag from its host and hide the rest.
 const tagOf = host => 'c' + [...host].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(36) + '_';
@@ -782,6 +801,8 @@ export default {
     // as an empty blocked frame that never finished loading instead of the reason.
     const cors = { 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin',
       'cross-origin-embedder-policy': 'credentialless' };
+    const isFrameNav = req.method === 'GET' && ((req.headers.get('sec-fetch-dest') || '') === 'iframe' || (req.headers.get('accept') || '').includes('text/html'));
+    const fail = (code, msg, status = 502) => isFrameNav ? faultBridge(code, msg) : new Response(msg, { status, headers: { ...cors, 'cache-control': 'no-store' } });
     let raw = self.searchParams.get('url');
     if (!raw && self.pathname.startsWith('/p/')) {
       try { const t = new URL(self.pathname.slice(3) + self.search); if (/^https?:$/.test(t.protocol)) raw = t.href; } catch {}
@@ -805,9 +826,9 @@ export default {
       }
       return new Response('copper lite ok v' + VERSION, { headers: cors });
     }
-    if (!permitted(req, self)) return new Response('Copper Lite only works inside Copper.', { status: 403, headers: cors });
+    if (!permitted(req, self)) return fail('LT02', 'The Lite worker does not allow this Copper address.', 403);
     let target;
-    try { target = new URL(raw); } catch { return new Response('bad url', { status: 400, headers: cors }); }
+    try { target = new URL(raw); } catch { return fail('LT01', 'bad url', 400); }
     if (target.protocol === 'ws:' || target.protocol === 'wss:') {
       // A page opening a socket (chat, live scores, a stream) used to fail outright, and the site
       // would retry and reload forever. Carry the upgrade through to the site instead.
@@ -819,7 +840,7 @@ export default {
       if (upws.status !== 101 || !upws.webSocket) return new Response('socket refused', { status: 502, headers: cors });
       return new Response(null, { status: 101, webSocket: upws.webSocket });
     }
-    if (!/^https?:$/.test(target.protocol) || PRIVATE.test(target.hostname)) return new Response('blocked', { status: 403, headers: cors });
+    if (!/^https?:$/.test(target.protocol) || PRIVATE.test(target.hostname)) return fail('LT02', 'The Lite worker blocked that target address.', 403);
 
     const P = self.origin;
     const pk = (self.searchParams.get('pk') || '').slice(0, 20);
@@ -866,7 +887,10 @@ export default {
     if (hasBody && req.headers.get('content-type')) h['content-type'] = req.headers.get('content-type');
     let up;
     try { up = await fetch(target, { method: req.method, body: hasBody ? req.body : undefined, headers: h, redirect: 'manual' }); }
-    catch (e) { return new Response('could not reach ' + target.host, { status: 502, headers: cors }); }
+    catch (e) {
+      const msg = 'could not reach ' + target.host;
+      return isFrameNav ? faultBridge(faultCodeOf(e), msg + (e && e.message ? ' · ' + e.message : '')) : new Response(msg, { status: 502, headers: cors });
+    }
 
     const setCookies = typeof up.headers.getSetCookie === 'function' ? up.headers.getSetCookie() : [];
     const out = new Headers(up.headers);
@@ -890,7 +914,7 @@ export default {
       let same = false;
       try { same = new URL(loc, target).href.split('#')[0] === target.href.split('#')[0]; } catch {}
       if (same) {
-        if (self.searchParams.get('rd')) return new Response('this site keeps redirecting to itself', { status: 502, headers: cors });
+        if (self.searchParams.get('rd')) return isFrameNav ? faultBridge('NT02', 'The site keeps redirecting to itself.') : new Response('this site keeps redirecting to itself', { status: 502, headers: cors });
         const hop = new URL(self); hop.searchParams.set('rd', '1');
         return new Response(null, { status: 302, headers: { ...cors, 'cache-control': 'no-store', location: hop.href } });
       }

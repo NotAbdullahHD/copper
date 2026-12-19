@@ -62,22 +62,7 @@ function syncUrlBadge(){
 }
 q.addEventListener('input',syncUrlBadge);q.addEventListener('change',syncUrlBadge);
 
-/* round trip to the Lite worker, so a dead proxy shows up before a page hangs */
-const pingEl=$('#ping'),pingNum=pingEl.querySelector('b');
-let pingBusy=false;
-async function checkProxy(){
-  if(pingBusy)return;pingBusy=true;
-  if(!window.COPPER_LITE){pingEl.dataset.state='off';pingNum.textContent='local';pingBusy=false;return}
-  const t0=performance.now(),ac=new AbortController(),to=setTimeout(()=>ac.abort(),6000);
-  try{
-    const r=await fetch(window.COPPER_LITE.replace(/\/$/,'')+'/',{cache:'no-store',signal:ac.signal});
-    const t=await r.text();clearTimeout(to);
-    if(!r.ok||!/copper lite/i.test(t))throw 0;
-    pingEl.dataset.state='ok';pingNum.textContent=Math.round(performance.now()-t0)+'ms';
-  }catch{clearTimeout(to);pingEl.dataset.state='down';pingNum.textContent='down'}
-  pingBusy=false;
-}
-checkProxy();setInterval(()=>{if(!document.hidden)checkProxy()},20000);addEventListener('online',checkProxy);
+/* the Lite worker pool and top-right latency dot live in workerPool.js */
 
 /* the light that follows the pointer on home: home::before reads these two vars */
 const homeEl=$('#home');let glowX=0,glowY=0,glowQueued=0;

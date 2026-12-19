@@ -1,5 +1,19 @@
-// Copper Lite Worker (works on any static host). Scramjet/Ultraviolet need the Node server (node/server.js).
+// Copper Lite Worker pool (works on any static host). Scramjet/Ultraviolet need the Node server (node/server.js).
+// COPPER_LITE takes one URL or an array of URLs. Copper pings every worker and uses the fastest one.
+// window.COPPER_LITE = ['https://worker-a.example.workers.dev', 'https://worker-b.example.workers.dev'];
 window.COPPER_LITE = 'https://copperlite.zeoghost.workers.dev';
+
+// Normalizes one URL or an array into a clean, deduped list of worker origins.
+window.copperLiteList = value => {
+  const raw = Array.isArray(value) ? value : [value], out = [];
+  for (const item of raw) {
+    if (typeof item !== 'string') continue;
+    const url = item.trim().replace(/\/+$/, '');
+    if (!/^https?:\/\/[^\s]+$/i.test(url) || out.includes(url)) continue;
+    out.push(url);
+  }
+  return out;
+};
 
 // Google Analytics 4 Measurement ID, e.g. 'G-ABC123XYZ'. Leave empty to turn analytics off completely.
 window.COPPER_GA = 'G-5H7TYD1VQT';

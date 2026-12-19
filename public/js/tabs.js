@@ -212,7 +212,7 @@ $('#home-btn').onclick=goHome;
 $('#back').onclick=()=>{let j=tabs.length-1;while(j>=0&&!tabs[j].f)j--;if(j>=0)select(j)};
 function navTab(dir){
   const t=tabs[act];if(!t||!t.f)return;
-  if(window.COPPER_LITE&&t.f.src.startsWith(COPPER_LITE.replace(/\/$/,''))){t.f.contentWindow.postMessage({copperNav:dir},'*');return}
+  if((window.CopperLite&&CopperLite.isWorkerSrc(t.f.src))||(window.COPPER_LITE&&t.f.src.startsWith(liteOrigin()+'/'))){t.f.contentWindow.postMessage({copperNav:dir},'*');return}
   if(t.sj){t.sj[dir]();return}
   try{t.f.contentWindow.history[dir]()}catch{toast('back and forward need Lite, Scramjet or Ultraviolet')}
 }

@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&amp;family=Comic+Neue:wght@400;700&amp;family=Comic+Relief:wght@400;700&amp;family=Fredoka:wght@300..700&amp;family=Mali:wght@400;600&amp;family=Patrick+Hand&amp;family=Playpen+Sans:wght@100..800&amp;family=Shantell+Sans:wght@300..800&amp;family=Short+Stack&amp;family=Sniglet:wght@400;800&amp;display=swap">
-<link rel="stylesheet" href="css/style.css?v=21">
+<link rel="stylesheet" href="css/style.css?v=22">
 <link rel="stylesheet" href="winter/winter.css">
 <script>try{const r=document.documentElement,g=k=>JSON.parse(localStorage.getItem('copper.'+k)),a=g('accent'),t=g('theme')||'copper',f=g('font');r.dataset.theme=t;if(a)r.style.setProperty('--accent',a);if(f)r.style.setProperty('--font-main',f)}catch(e){}</script>
 </head>
@@ -25,7 +25,8 @@
 
 <canvas id="wall"></canvas>
 <div id="streak" title="your streak"></div>
-<div id="ping" title="proxy latency"><i></i><b>…</b></div>
+<div id="ping" title="proxy latency" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false"><i></i><b>…</b></div>
+<div id="pingpop" class="ping-pop" hidden></div>
 <svg id="i-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4l8 7.2"/><path d="M6.2 10.4V20h11.6v-9.6"/><path d="M10 20v-4.6h4V20"/></symbol>
   <symbol id="i-games" viewBox="0 0 24 24"><rect x="2.6" y="7.6" width="18.8" height="10.4" rx="5.2"/><path d="M7.4 11.2v3.6M5.6 13h3.6"/><circle cx="16" cy="12" r="1"/><circle cx="18.2" cy="14.6" r="1"/></symbol>
@@ -93,7 +94,7 @@
   <p class="hs">golem hop · space or tap to jump · best <b id="best">0</b></p>
 </dialog>
 <dialog id="st" class="wide"><div class="dh"><h3>settings</h3><button class="ib" id="sx">×</button></div>
-  <div class="sbody"><nav class="stabs" id="stabs"><button data-p="account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>account</button><button data-p="general" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>general</button><button data-p="appearance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg>appearance</button><button data-p="cloaking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 18a2 2 0 0 0-4 0"/><path d="m19 11-2.11-6.657a2 2 0 0 0-2.752-1.148l-1.276.61A2 2 0 0 1 12 4H8.5a2 2 0 0 0-1.925 1.456L5 11"/><path d="M2 11h20"/><circle cx="17" cy="18" r="3"/><circle cx="7" cy="18" r="3"/></svg>cloak</button><button data-p="panic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>panic</button><button data-p="proxy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 16h.01"/><path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M21.946 12.013H2.054"/><path d="M6 16h.01"/></svg>proxy</button><button data-p="credit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.414 14.414C21 12.828 22 11.5 22 9.5a5.5 5.5 0 0 0-9.591-3.676.6.6 0 0 1-.818.001A5.5 5.5 0 0 0 2 9.5c0 2.3 1.5 4 3 5.5l5.535 5.362a2 2 0 0 0 2.879.052 2.12 2.12 0 0 0-.004-3 2.124 2.124 0 1 0 3-3 2.124 2.124 0 0 0 3.004 0 2 2 0 0 0 0-2.828l-1.881-1.882a2.41 2.41 0 0 0-3.409 0l-1.71 1.71a2 2 0 0 1-2.828 0 2 2 0 0 1 0-2.828l2.823-2.762"/></svg>credit</button></nav>
+  <div class="sbody"><nav class="stabs" id="stabs"><button data-p="account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>account</button><button data-p="general" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>general</button><button data-p="appearance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg>appearance</button><button data-p="cloaking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 18a2 2 0 0 0-4 0"/><path d="m19 11-2.11-6.657a2 2 0 0 0-2.752-1.148l-1.276.61A2 2 0 0 1 12 4H8.5a2 2 0 0 0-1.925 1.456L5 11"/><path d="M2 11h20"/><circle cx="17" cy="18" r="3"/><circle cx="7" cy="18" r="3"/></svg>cloak</button><button data-p="panic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>panic</button><button data-p="proxy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 16h.01"/><path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M21.946 12.013H2.054"/><path d="M6 16h.01"/></svg>proxy</button><button data-p="data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M4 10h16"/><path d="M8 15h4"/></svg>data &amp; saves</button><button data-p="credit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.414 14.414C21 12.828 22 11.5 22 9.5a5.5 5.5 0 0 0-9.591-3.676.6.6 0 0 1-.818.001A5.5 5.5 0 0 0 2 9.5c0 2.3 1.5 4 3 5.5l5.535 5.362a2 2 0 0 0 2.879.052 2.12 2.12 0 0 0-.004-3 2.124 2.124 0 1 0 3-3 2.124 2.124 0 0 0 3.004 0 2 2 0 0 0 0-2.828l-1.881-1.882a2.41 2.41 0 0 0-3.409 0l-1.71 1.71a2 2 0 0 1-2.828 0 2 2 0 0 1 0-2.828l2.823-2.762"/></svg>credit</button></nav>
   <div class="spanels">
   <div class="sp" data-p="account" id="sp-account"></div>
     <div class="sp on" data-p="general"><div class="set"><span>search engine</span><select id="s-se"><option value="ddg">DuckDuckGo</option><option value="brave">Brave</option><option value="bing">Bing</option><option value="google">Google</option></select></div>
@@ -159,6 +160,11 @@
   <div class="sp" data-p="panic"><div class="set"><span>panic key</span><span class="seg"><button id="pk-set"></button></span></div>
   <div class="set"><span>panic goes to</span><input id="pk-url" placeholder="https://classroom.google.com"></div>
   <p class="hint">Press the key anywhere in Copper (or inside a proxied page) to jump away at once. Use a symbol, not a letter. It can't work inside embedded games.</p></div>
+  <div class="sp" data-p="data" id="sp-data">
+  <div class="set"><span>backup</span><span class="seg"><button id="s-export" type="button">export saves</button><button id="s-import" type="button">import saves</button></span></div>
+  <input id="s-import-file" type="file" accept=".json,application/json" hidden>
+  <p class="hint">Export saves all Copper settings, shortcuts, and game saves in one <code>copper-backup-YYYY-MM-DD.json</code> file.</p>
+  <p class="hint">Import restores a Copper backup file into this browser. Keys with the same names are replaced, then Copper asks to reload.</p></div>
   <div class="sp" data-p="credit"><div class="cr">
   <p>games · ShadowDevLabs/files (3kh0 game files) and sslightly web ports<br>manga · MangaDex<br>movies · TMDB<br>streams · our own movies api (VixSrc, VidRock, VidSpark, 2Embed)<br>chat · Supabase<br>proxies · Scramjet and Ultraviolet (Mercury Workshop, Titanium Network)<br>fonts · Pixelify Sans and DM Mono (SIL Open Font License), and the Google Fonts list<br>icons · Lucide<br>site icons · Google</p>
   <p class="tm">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
@@ -200,14 +206,15 @@
   <input id="dn" placeholder="example.com" spellcheck="false">
   <div class="row"><button type="button" id="dc">Cancel</button><button class="ok">Add</button></div></form></dialog>
 
-<script src="js/config.js"></script>
+<script src="js/config.js?v=2"></script>
 <script src="js/config.local.js"></script>
 <script src="js/overrides.js"></script>
-<script src="js/app.js?v=10"></script>
+<script src="js/workerPool.js?v=1"></script>
+<script src="js/app.js?v=11"></script>
 <script src="js/omnibox.js?v=1"></script>
 <script src="js/faultCodes.js?v=1"></script>
-<script src="js/proxy.js?v=2"></script>
-<script src="js/tabs.js?v=10"></script>
+<script src="js/proxy.js?v=3"></script>
+<script src="js/tabs.js?v=11"></script>
 <script src="js/search.js"></script>
 <script src="js/extras.js?v=9"></script>
 <script src="js/extras2.js?v=2"></script>
@@ -219,6 +226,7 @@
 <script src="js/manga.js?v=11"></script>
 <script src="js/movies.js"></script>
 <script src="js/settings.js"></script>
+<script src="js/backup.js?v=1"></script>
 <script src="vendor/supabase.js"></script>
 <script src="js/chat-api.js?v=10"></script>
 <script src="js/voice.js?v=2"></script>

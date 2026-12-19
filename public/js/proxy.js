@@ -61,14 +61,15 @@ const Engines={
   async direct(t,u){if(navigator.onLine===false)throw tagFault(new Error('network unreachable'),'NT01');t.f.src=u}
 };
 
-let liteState=null; // null = unchecked, else {ok,v}
+let liteState=null,liteStateBase=''; // null = unchecked, else {ok,v}
 const LITE_NEEDED=6;
 async function liteCheck(){
-  if(!window.COPPER_LITE)return liteState={ok:false,none:true};
-  if(liteState&&liteState.ok)return liteState;
+  const base=liteBase();
+  if(!base)return liteState={ok:false,none:true};
+  if(liteState&&liteState.ok&&liteStateBase===base)return liteState;
   let to;
-  try{const ac=new AbortController();to=setTimeout(()=>ac.abort(),6000);const t=await(await fetch(COPPER_LITE.replace(/\/$/,'')+'/',{cache:'no-store',signal:ac.signal})).text(),m=/ v(\d+)/.exec(t);liteState={ok:!!m&&+m[1]>=LITE_NEEDED,v:m?+m[1]:1}}
-  catch{liteState={ok:false,down:true}}
+  try{const ac=new AbortController();to=setTimeout(()=>ac.abort(),6000);const t=await(await fetch(base+'/',{cache:'no-store',signal:ac.signal})).text(),m=/ v(\d+)/.exec(t);liteState={ok:!!m&&+m[1]>=LITE_NEEDED,v:m?+m[1]:1};liteStateBase=base}
+  catch{liteState={ok:false,down:true};liteStateBase=base}
   finally{clearTimeout(to)}
   if(!liteState.ok&&!liteState.none&&!liteState.down)toast('the Lite worker is old — redeploy copper-lite-worker.js',6000);
   return liteState;

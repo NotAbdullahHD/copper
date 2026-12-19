@@ -8,6 +8,7 @@ const DROP = ['x-frame-options','content-security-policy','content-security-poli
 // A mirror (Pages, Netlify, Vercel) must be listed too, or the proxy answers "only works inside Copper".
 const ALLOWED = [
   'https://copper.gghh.workers.dev',   // the main site
+  'https://copper.zeoghost.workers.dev', // the same worker on its workers.dev address
   'https://copper-p08m.onrender.com',  // render mirror
   'https://copperion.pages.dev',      // cloudflare pages mirror
   'https://copper.freesrv.com',       // freesrv mirror (no deep-link fallback)
@@ -46,7 +47,7 @@ const ALLOWED = [
   'https://tidal-breeze-a5gx.here.now',
   'https://timber-olive-9jzp.here.now',
 ];
-const VERSION = 13; // bump when the browser side needs something new; Copper warns if your deployed copy is older
+const VERSION = 14; // bump when the browser side needs something new; Copper warns if your deployed copy is older
 const SKIP = /^(data:|javascript:|#|mailto:|tel:|blob:|about:)/i;
 
 // Every proxied site shares this worker's origin, so their cookies would land in one jar and
@@ -111,7 +112,10 @@ function permitted(req, self) {
    proxied tab showed that instead of results. Copper now asks the engine itself and
    renders the results here — Bing's RSS endpoint and Brave's HTML are the two that
    answer a Worker. If the engine you picked refuses, the next one answers and the
-   page says so, so every engine in the picker returns real results. */
+   page says so, so every engine in the picker returns real results.
+   The same route also serves the page's other tabs: images and videos from Bing's
+   result data, news from Bing's news feed, and DuckDuckGo's Instant Answer JSON for
+   the knowledge panel. `type=` picks which, `ss=` carries SafeSearch. */
 const SEARCH_NAME = { ddg: 'DuckDuckGo', bing: 'Bing', brave: 'Brave', google: 'Google' };
 const SEARCH_ORDER = ['ddg', 'bing', 'brave', 'google'];
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -122,10 +126,22 @@ const TV_UA = 'Mozilla/5.0 (SMART-TV; Linux; Tizen 7.0) AppleWebKit/537.36 (KHTM
 const TV_HOST = /(^|\.)youtube\.com$/i;
 const TV_PATH = /^\/tv(\/|$)/i;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const plain = s => String(s || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]*>/g, ' ')
-  .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'")
-  .replace(/\s+/g, ' ').trim();
+// Every entity in an engine result is decoded: named ones, decimal (&#39;) and hex (&#x27;).
+// Bing and friends escape some fields twice (&amp;#x27;), so plain() decodes until the text stops changing.
+const NAMED_ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '\u2019', lsquo: '\u2018', ldquo: '\u201c', rdquo: '\u201d', hellip: '\u2026', mdash: '\u2014', ndash: '\u2013', middot: '\u00b7', copy: '\u00a9', reg: '\u00ae', trade: '\u2122', laquo: '\u00ab', raquo: '\u00bb', deg: '\u00b0', euro: '\u20ac', pound: '\u00a3' };
+function decodeEnt(s) {
+  return String(s).replace(/&#x([0-9a-f]+);/gi, (m, h) => { const n = parseInt(h, 16); return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m; })
+    .replace(/&#(\d+);/g, (m, d) => { const n = +d; return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m; })
+    .replace(/&([a-z][a-z0-9]*);/gi, (m, n) => { const v = NAMED_ENT[n.toLowerCase()]; return v !== undefined ? v : m; });
+}
+const plain = s => {
+  if (s && typeof s === 'object') s = '';
+  let t = String(s || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]*>/g, ' ');
+  for (let i = 0; i < 3; i++) { const n = decodeEnt(t); if (n === t) break; t = n; }
+  return t.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+};
 const siteOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const safeOf = s => s === 'off' || s === 'strict' ? s : 'moderate';
 // Result links arrive wrapped (google /url?q=, ddg uddg=, bing ck/a, an outbound tracker) and
 // carrying campaign parameters. Both are what made two hits for the same page look like two pages.
 const TRACK = /^(utm_|fbclid$|gclid$|dclid$|msclkid$|yclid$|igshid$|mc_cid$|mc_eid$|_ga$|ref_src$|spm$|cmpid$)/i;
@@ -171,12 +187,12 @@ function usable(list) {
     const k = dedupeKey(href);
     if (!k || seen.has(k)) continue;
     seen.add(k);
-    out.push({ title: String(r.title).slice(0, 200), url: href, snippet: String(r.snippet || '').slice(0, 400), site: siteOf(href) });
+    out.push({ title: plain(r.title).slice(0, 200), url: href, snippet: plain(r.snippet || '').slice(0, 400), site: siteOf(href) });
   }
   return out;
 }
-async function bingSearch(q, signal) {
-  const r = await fetch('https://www.bing.com/search?format=rss&count=30&q=' + encodeURIComponent(q) + '&setlang=en&cc=us', { headers: { 'user-agent': UA, 'accept-language': 'en' }, signal });
+async function bingSearch(q, ss, signal) {
+  const r = await fetch('https://www.bing.com/search?format=rss&count=30&q=' + encodeURIComponent(q) + '&setlang=en&cc=us&adlt=' + safeOf(ss), { headers: { 'user-agent': UA, 'accept-language': 'en' }, signal });
   if (!r.ok) throw new Error('bing ' + r.status);
   const xml = await r.text(), out = [];
   for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
@@ -185,8 +201,8 @@ async function bingSearch(q, signal) {
   }
   return usable(out);
 }
-async function braveSearch(q, signal) {
-  const r = await fetch('https://search.brave.com/search?q=' + encodeURIComponent(q) + '&source=web', { headers: { 'user-agent': UA, 'accept-language': 'en', accept: 'text/html' }, signal });
+async function braveSearch(q, ss, signal) {
+  const r = await fetch('https://search.brave.com/search?q=' + encodeURIComponent(q) + '&source=web&safesearch=' + safeOf(ss), { headers: { 'user-agent': UA, 'accept-language': 'en', accept: 'text/html' }, signal });
   if (!r.ok) throw new Error('brave ' + r.status);
   const html = await r.text();
   if (/Just a moment|Enable JavaScript/i.test(html) && !/search-snippet-title/.test(html)) throw new Error('brave wants JavaScript');
@@ -204,9 +220,10 @@ async function braveSearch(q, signal) {
   }
   return usable(out);
 }
-async function ddgSearch(q, signal) {
+async function ddgSearch(q, ss, signal) {
+  const kp = { off: '1', moderate: '-1', strict: '-2' }[safeOf(ss)] || '-1';
   const r = await fetch('https://html.duckduckgo.com/html/', {
-    method: 'POST', body: 'q=' + encodeURIComponent(q), signal,
+    method: 'POST', body: 'q=' + encodeURIComponent(q) + '&kp=' + kp, signal,
     headers: { 'user-agent': UA, 'accept-language': 'en', 'content-type': 'application/x-www-form-urlencoded' },
   });
   const html = await r.text();
@@ -222,8 +239,8 @@ async function ddgSearch(q, signal) {
   }
   return usable(out);
 }
-async function googleSearch(q, signal) {
-  const r = await fetch('https://www.google.com/search?q=' + encodeURIComponent(q) + '&num=20&hl=en', { headers: { 'user-agent': UA, 'accept-language': 'en', accept: 'text/html' }, signal });
+async function googleSearch(q, ss, signal) {
+  const r = await fetch('https://www.google.com/search?q=' + encodeURIComponent(q) + '&num=20&hl=en&safe=' + (safeOf(ss) === 'off' ? 'off' : 'active'), { headers: { 'user-agent': UA, 'accept-language': 'en', accept: 'text/html' }, signal });
   const html = await r.text();
   if (!/\/url\?q=/.test(html)) throw new Error('google asks every server request for JavaScript');
   const out = [], re = /<a[^>]+href="\/url\?q=([^"&]+)[^"]*"[^>]*>([\s\S]*?)<\/a>/g;
@@ -238,19 +255,19 @@ const ASK = { bing: bingSearch, brave: braveSearch, ddg: ddgSearch, google: goog
 // mentioned. The engine that was picked still leads the merge.
 const ASK_MS = 5000;
 const ENGINE_WEIGHT = { bing: 1, ddg: 1, brave: 0.95, google: 0.8 };
-function askEngine(e, q) {
+function askEngine(e, q, ss) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), ASK_MS);
   const kill = () => clearTimeout(timer);
-  return ASK[e](q, ctl.signal).then(v => { kill(); return v; }, err => { kill(); throw err; });
+  return ASK[e](q, ss, ctl.signal).then(v => { kill(); return v; }, err => { kill(); throw err; });
 }
 function whyOf(err) {
   const m = String(err && err.message || err || 'failed');
   return /abort/i.test(m) ? 'timed out' : m.slice(0, 80);
 }
-async function findResults(q, asked) {
+async function findResults(q, asked, ss) {
   const order = [asked, ...SEARCH_ORDER.filter(e => e !== asked)];
-  const settled = await Promise.allSettled(order.map(e => askEngine(e, q)));
+  const settled = await Promise.allSettled(order.map(e => askEngine(e, q, ss)));
   const tried = [], answered = [];
   settled.forEach((r, i) => {
     if (r.status === 'fulfilled' && r.value.length) answered.push({ e: order[i], list: r.value });
@@ -272,16 +289,240 @@ async function findResults(q, asked) {
       if (r.title.length > hit.title.length && r.title.length < 140) hit.title = r.title;
     });
   }
-  const results = [...byKey.values()].sort((a, b) => b.score - a.score).slice(0, 20)
-    .map(h => ({ title: h.title, url: h.url, snippet: h.snippet, site: h.site }));
+  const all = [...byKey.values()].sort((a, b) => b.score - a.score);
+  const results = all.slice(0, 20).map(h => ({ title: h.title, url: h.url, snippet: h.snippet, site: h.site }));
+  // Sitelinks for the top hit: other pages on the same site that the engines returned.
+  if (results.length) {
+    const topSite = results[0].site;
+    const sl = all.slice(1).filter(h => h.site === topSite).slice(0, 4)
+      .map(h => ({ title: h.title.slice(0, 80), url: h.url, snippet: (h.snippet || '').slice(0, 100) }));
+    if (sl.length) results[0].sitelinks = sl;
+  }
   return { engine: answered[0].e, results, tried, sources: answered.map(a => a.e) };
+}
+/* ---- search: images, videos, news, knowledge ------------------------------ */
+const BING_OPTS = { 'user-agent': UA, 'accept-language': 'en', accept: 'text/html' };
+// Bing keeps each result's data in an m="{...}" attribute with the JSON escaped as HTML entities.
+function attrJson(s) {
+  return JSON.parse(s.replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
+}
+function bingBlobs(html) {
+  const out = [];
+  for (const m of html.matchAll(/\s(?:m|mmeta|vrhm)="(\{[^"]+\})"/g)) { try { out.push(attrJson(m[1])); } catch {} }
+  return out;
+}
+async function bingImages(q, ss, signal) {
+  const r = await fetch('https://www.bing.com/images/search?q=' + encodeURIComponent(q) + '&form=HDRSC2&first=1&setlang=en&cc=us&adlt=' + safeOf(ss), { headers: BING_OPTS, signal });
+  if (!r.ok) throw new Error('bing images ' + r.status);
+  const seen = new Set(), out = [];
+  for (const j of bingBlobs(await r.text())) {
+    if (!j.murl || !/^https?:\/\//i.test(j.murl)) continue;
+    const k = canon(j.murl); if (!k || seen.has(k)) continue; seen.add(k);
+    out.push({
+      url: j.murl, thumb: /^https?:\/\//i.test(j.turl || '') ? j.turl : '', page: /^https?:\/\//i.test(j.purl || '') ? j.purl : '',
+      title: plain(j.t || '').slice(0, 140), desc: plain(j.desc || '').slice(0, 200), site: siteOf(j.purl || j.murl),
+    });
+    if (out.length >= 40) break;
+  }
+  return out;
+}
+async function bingVideos(q, ss, signal) {
+  const r = await fetch('https://www.bing.com/videos/search?q=' + encodeURIComponent(q) + '&setlang=en&cc=us&adlt=' + safeOf(ss), { headers: BING_OPTS, signal });
+  if (!r.ok) throw new Error('bing videos ' + r.status);
+  const seen = new Set(), out = [];
+  for (const j of bingBlobs(await r.text())) {
+    if (!j.murl || !/^https?:\/\//i.test(j.murl) || !(j.vt || j.du)) continue;
+    const k = canon(j.murl); if (!k || seen.has(k)) continue; seen.add(k);
+    out.push({
+      url: j.murl,
+      page: /^https?:\/\//i.test(j.purl || '') ? j.purl : (j.purl ? 'https://www.bing.com' + j.purl : ''),
+      thumb: j.thid ? 'https://ts2.mm.bing.net/th?id=' + encodeURIComponent(j.thid) + '&pid=15.1' : '',
+      title: plain(j.vt || '').slice(0, 160), duration: String(j.du || '').slice(0, 10),
+      desc: plain(j.capt || '').slice(0, 200), site: siteOf(j.murl), author: plain(j.pub || j.cn || '').slice(0, 40),
+    });
+    if (out.length >= 24) break;
+  }
+  return out;
+}
+async function bingNews(q, signal) {
+  const r = await fetch('https://www.bing.com/news/search?q=' + encodeURIComponent(q) + '&format=rss&setmkt=en-US&setlang=en&cc=us', { headers: { 'user-agent': UA, 'accept-language': 'en' }, signal });
+  if (!r.ok) throw new Error('bing news ' + r.status);
+  const out = [];
+  for (const m of (await r.text()).matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+    const b = m[1], g = re => { const x = re.exec(b); return x ? x[1] : ''; };
+    let link = plain(g(/<link>([\s\S]*?)<\/link>/));
+    const un = /[?&]url=([^&]+)/.exec(link);
+    if (un && /bing\.com/.test(link)) { try { link = decodeURIComponent(un[1]); } catch {} }
+    const title = plain(g(/<title>([\s\S]*?)<\/title>/));
+    if (!title || !/^https?:\/\//i.test(link)) continue;
+    const src = plain(g(/<News:Source>([\s\S]*?)<\/News:Source>/));
+    const img = plain(g(/<News:Image>([\s\S]*?)<\/News:Image>/));
+    out.push({
+      title: title.slice(0, 180), url: link, snippet: plain(g(/<description>([\s\S]*?)<\/description>/)).slice(0, 260),
+      source: src || siteOf(link), image: /^https?:\/\//i.test(img) ? img : '', time: plain(g(/<pubDate>([\s\S]*?)<\/pubDate>/)), site: src || siteOf(link),
+    });
+  }
+  return out.slice(0, 24);
+}
+async function ddgIA(q, signal) {
+  const r = await fetch('https://api.duckduckgo.com/?q=' + encodeURIComponent(q) + '&format=json&no_html=1&skip_disambig=1', { headers: { 'user-agent': UA, accept: 'application/json' }, signal });
+  if (!r.ok) throw new Error('duckduckgo instant answer ' + r.status);
+  const j = await r.json();
+  let image = j.Image || '';
+  if (image.startsWith('/')) image = 'https://duckduckgo.com' + image;
+  if (!/^https?:\/\//i.test(image)) image = '';
+  const topics = [...(j.RelatedTopics || [])].flatMap(t => t.Topics ? t.Topics : [t]);
+  const related = topics.map(t => ({ text: plain(t.Text || '').slice(0, 60), url: t.FirstURL || '' })).filter(x => x.text).slice(0, 8);
+  const infobox = ((j.Infobox && j.Infobox.content) || []).map(x => ({ label: plain(x.label || ''), value: typeof x.value === 'string' ? plain(x.value) : '' })).filter(x => x.label && x.value).slice(0, 8);
+  return {
+    heading: plain(j.Heading || ''), abstract: plain(j.AbstractText || ''), answer: plain(j.Answer || ''), image,
+    url: j.AbstractURL || '', source: plain(j.AbstractSource || ''), infobox, related,
+  };
+}
+/* DuckDuckGo's image and video lists are the steady source: its page hands out a one-use token and its
+   JSON endpoints answer with titles, pictures and links. Bing's image list is the fallback — its full
+   HTML page sometimes answers with another query's pictures from a datacenter address, its async
+   fragment does not. */
+const DDG_H = { 'user-agent': UA, 'accept-language': 'en', accept: 'text/html' };
+const DDG_J = { 'user-agent': UA, accept: 'application/json', referer: 'https://duckduckgo.com/' };
+async function ddgVqd(q, kind, signal) {
+  const r = await fetch('https://duckduckgo.com/?q=' + encodeURIComponent(q) + '&iax=' + kind + '&ia=' + kind, { headers: DDG_H, signal });
+  const html = await r.text();
+  const m = /vqd=["']?([\d-]+)/.exec(html);
+  if (!m) throw new Error('duckduckgo gave no token');
+  // The token comes with cookies that prove the next call is the same visitor; the image list
+  // challenges a bare request from a server address without them.
+  let cookie = '';
+  try {
+    const set = typeof r.headers.getSetCookie === 'function' ? r.headers.getSetCookie() : [];
+    cookie = set.map(c => String(c).split(';')[0]).filter(Boolean).join('; ');
+  } catch {}
+  return { vqd: m[1], cookie };
+}
+async function ddgImages(q, ss, signal) {
+  const { vqd, cookie } = await ddgVqd(q, 'images', signal);
+  const kp = { off: '1', moderate: '-1', strict: '-2' }[safeOf(ss)] || '-1';
+  const r = await fetch('https://duckduckgo.com/i.js?l=us-en&o=json&q=' + encodeURIComponent(q) + '&vqd=' + vqd + '&f=,,,&p=1&kp=' + kp, { headers: cookie ? { ...DDG_J, cookie } : DDG_J, signal });
+  const txt = await r.text();
+  let j; try { j = JSON.parse(txt); } catch { throw new Error('i.js ' + r.status + ' non-json ' + txt.slice(0, 60).replace(/\s+/g, ' ')); }
+  const seen = new Set(), out = [];
+  for (const x of j.results || []) {
+    if (!x.image || !/^https?:\/\//i.test(x.image)) continue;
+    const k = canon(x.image); if (!k || seen.has(k)) continue; seen.add(k);
+    out.push({ url: x.image, thumb: /^https?:\/\//i.test(x.thumbnail || '') ? x.thumbnail : '', page: /^https?:\/\//i.test(x.url || '') ? x.url : '',
+      title: plain(x.title || '').slice(0, 140), desc: '', site: siteOf(x.url || x.image) });
+  }
+  if (!out.length) throw new Error('i.js ' + r.status + ' raw ' + ((j.results || []).length) + ' ' + (j.results && j.results[0] ? Object.keys(j.results[0]).join(',') : txt.slice(0, 60)));
+  return out.slice(0, 40);
+}
+async function ddgVideos(q, ss, signal) {
+  const { vqd, cookie } = await ddgVqd(q, 'videos', signal);
+  const kp = { off: '1', moderate: '-1', strict: '-2' }[safeOf(ss)] || '-1';
+  const r = await fetch('https://duckduckgo.com/v.js?l=us-en&o=json&q=' + encodeURIComponent(q) + '&vqd=' + vqd + '&f=,,,&p=1&kp=' + kp, { headers: cookie ? { ...DDG_J, cookie } : DDG_J, signal });
+  if (!r.ok) throw new Error('duckduckgo videos ' + r.status);
+  const j = await r.json(), seen = new Set(), out = [];
+  for (const x of j.results || []) {
+    const link = x.content || x.url || '';
+    if (!/^https?:\/\//i.test(link)) continue;
+    const k = canon(link); if (!k || seen.has(k)) continue; seen.add(k);
+    const img = (x.images && (x.images.large || x.images.medium || x.images.motion)) || '';
+    out.push({ url: link, page: '', thumb: /^https?:\/\//i.test(img) ? img : '', title: plain(x.title || '').slice(0, 160),
+      duration: String(x.duration || '').slice(0, 10), desc: plain(x.description || '').slice(0, 200),
+      site: siteOf(link), author: plain(x.publisher || x.uploader || '').slice(0, 40) });
+  }
+  return out.slice(0, 24);
+}
+/* Openverse (WordPress's CC picture index) answers a server address without a challenge, so it is the
+   fallback when DuckDuckGo's image list is challenged. */
+async function openverseImages(q, ss, signal) {
+  const r = await fetch('https://api.openverse.org/v1/images/?page_size=32&q=' + encodeURIComponent(q) + (safeOf(ss) === 'strict' ? '&mature=false' : ''), { headers: { 'user-agent': 'copper-lite/' + VERSION, accept: 'application/json' }, signal });
+  if (!r.ok) throw new Error('openverse ' + r.status);
+  const j = await r.json(), seen = new Set(), out = [];
+  for (const x of j.results || []) {
+    if (!x.url || !/^https?:\/\//i.test(x.url) || x.mature) continue;
+    const k = canon(x.url); if (!k || seen.has(k)) continue; seen.add(k);
+    out.push({ url: x.url, thumb: /^https?:\/\//i.test(x.thumbnail || '') ? x.thumbnail : x.url, page: x.foreign_landing_url || '',
+      title: plain(x.title || '').slice(0, 140), desc: '', site: x.source || siteOf(x.foreign_landing_url || x.url) });
+  }
+  return out.slice(0, 40);
+}
+/* Wikimedia Commons answers any address with a named agent and is not tied to a daily key, so it is the
+   last steady list before Bing, whose image files sometimes answer with another query's pictures. */
+async function wikiImages(q, ss, signal) {
+  const r = await fetch('https://commons.wikimedia.org/w/rest.php/v1/search/page?q=' + encodeURIComponent(q) + '&limit=40', { headers: { 'user-agent': 'copper-lite/' + VERSION + ' (https://copper.gghh.workers.dev)', accept: 'application/json' }, signal });
+  if (!r.ok) throw new Error('wikimedia ' + r.status);
+  const j = await r.json();
+  const sized = (u, w) => String(u).replace(/\/\d+px-/, '/' + w + 'px-');
+  const seen = new Set(), out = [];
+  for (const p of j.pages || []) {
+    const t = p.thumbnail && p.thumbnail.url;
+    if (!t || !/^https?:\/\//i.test(t) || /\.svg/i.test(t)) continue;
+    const k = canon(sized(t, 500)); if (!k || seen.has(k)) continue; seen.add(k);
+    const name = String(p.title || '').replace(/^(File|Category):/i, '').replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' ').trim();
+    out.push({ url: sized(t, 960), thumb: sized(t, 500), page: 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(p.key || p.title || ''),
+      title: plain(name).slice(0, 140), desc: plain(p.description || '').slice(0, 200), site: 'Wikimedia Commons' });
+  }
+  return out.slice(0, 40);
+}
+async function findImages(q, ss, signal) {
+  let why = '';
+  try { const list = await ddgImages(q, ss, signal); if (list.length) return { list, why: 'ddg' }; why = 'empty'; } catch (e) { why = whyOf(e); }
+  try { const list = await openverseImages(q, ss, signal); if (list.length) return { list, why: 'openverse (' + why + ')' }; why += ' / openverse empty'; } catch (e) { why += ' / openverse ' + whyOf(e); }
+  try { const list = await wikiImages(q, ss, signal); if (list.length) return { list, why: 'wiki (' + why + ')' }; why += ' / wiki empty'; } catch (e) { why += ' / wiki ' + whyOf(e); }
+  const r = await fetch('https://www.bing.com/images/async?q=' + encodeURIComponent(q) + '&first=1&count=35&mmasync=1&setlang=en&cc=us&adlt=' + safeOf(ss), { headers: BING_OPTS, signal });
+  if (!r.ok) throw new Error('bing images ' + r.status + ' / ddg ' + why);
+  const seen = new Set(), out = [];
+  for (const j of bingBlobs(await r.text())) {
+    if (!j.murl || !/^https?:\/\//i.test(j.murl)) continue;
+    const k = canon(j.murl); if (!k || seen.has(k)) continue; seen.add(k);
+    out.push({ url: j.murl, thumb: /^https?:\/\//i.test(j.turl || '') ? j.turl : '', page: /^https?:\/\//i.test(j.purl || '') ? j.purl : '',
+      title: plain(j.t || '').slice(0, 140), desc: plain(j.desc || '').slice(0, 200), site: siteOf(j.purl || j.murl) });
+    if (out.length >= 40) break;
+  }
+  const kept = keepRelevant(out, q);
+  return { list: kept, why: 'bing / ddg ' + why };
+}
+// Bing sometimes answers a server address with another query's pictures, so its lists are kept
+// only when an item at least mentions a word of the query.
+function tokensOf(q) { const w = String(q).toLowerCase().split(/[^a-z0-9]+/).filter(x => x.length >= 3); return w.length ? w : String(q).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); }
+function keepRelevant(list, q) {
+  const tk = tokensOf(q); if (!tk.length) return list;
+  return list.filter(x => {
+    let host = ''; try { host = new URL(x.page).hostname; } catch {}
+    const h = (x.title + ' ' + (x.desc || '') + ' ' + (x.site || '') + ' ' + host).toLowerCase();
+    return tk.some(t => h.includes(t));
+  });
+}
+async function findVideos(q, ss, signal) {
+  for (let i = 0; i < 3; i++) {
+    try { const list = await ddgVideos(q, ss, signal); if (list.length) return list; } catch {}
+  }
+  return keepRelevant(await bingVideos(q, ss, signal), q);
+}
+/* Pictures from other sites often refuse to load in a frame, so image previews go through here. */
+async function imageProxy(self, req, ctx, hdr) {
+  const raw = self.searchParams.get('u') || '';
+  let u; try { u = new URL(raw); } catch { return new Response('bad image url', { status: 400, headers: hdr }); }
+  if (!/^https?:$/.test(u.protocol) || PRIVATE.test(u.hostname)) return new Response('bad image url', { status: 400, headers: hdr });
+  const cache = caches.default;
+  const key = new Request('https://search.cache/img/v1/' + encodeURIComponent(u.href));
+  const hit = await cache.match(key);
+  if (hit) return new Response(hit.body, { headers: { ...hdr, 'content-type': hit.headers.get('content-type') || 'image/jpeg', 'cache-control': 'public, max-age=86400' } });
+  let up;
+  try { up = await fetch(u.href, { headers: { 'user-agent': UA, accept: 'image/avif,image/webp,image/*,*/*;q=0.8', referer: u.origin + '/' } }); }
+  catch { return new Response('could not reach the image', { status: 502, headers: hdr }); }
+  const type = up.headers.get('content-type') || '';
+  if (!up.ok || !/^image\//i.test(type)) return new Response('not an image', { status: 502, headers: hdr });
+  const res = new Response(up.body, { headers: { ...hdr, 'content-type': type, 'cache-control': 'public, max-age=86400' } });
+  ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
 }
 function searchHtml(q, asked, found) {
   const chips = SEARCH_ORDER.map(e => `<a class="chip${e === asked ? ' on' : ''}" href="/search?q=${encodeURIComponent(q)}&e=${e}">${SEARCH_NAME[e]}</a>`).join('');
   const rows = found.results.map((r, i) => `<a class="r" href="/?url=${encodeURIComponent(r.url)}" data-u="${esc(r.url)}">
     <span class="n">${i + 1}</span><span class="u">${esc(r.site)}</span>
-    <h3>${esc(r.title)}</h3>
-    ${r.snippet ? `<p>${esc(r.snippet)}</p>` : ''}
+    <h3>${esc(plain(r.title))}</h3>
+    ${r.snippet ? `<p>${esc(plain(r.snippet))}</p>` : ''}
   </a>`).join('');
   const note = found.note ? `<p class="note">${esc(found.note)}</p>` : '';
   const empty = found.results.length ? rows : `<div class="empty"><b>no results</b><p>${esc(found.tried.map(t => SEARCH_NAME[t.e] + ': ' + t.why).join(' · '))}</p></div>`;
@@ -305,6 +546,60 @@ main{max-width:820px;margin:0 auto;padding:16px 18px 60px}.note{color:#c9a27f;fo
 <script>document.addEventListener('click',e=>{const a=e.target.closest('a.r');if(a&&a.dataset.u){try{parent.postMessage({copperPage:{u:a.dataset.u,t:''}},'*')}catch{}}});</script>
 </body></html>`;
 }
+async function searchRoute(req, self, ctx) {
+  // cross-origin-embedder-policy is what lets Copper's isolated page frame this document at all;
+  // without it Chrome refuses the frame with ERR_BLOCKED_BY_RESPONSE and the tab looks blank.
+  const cors = { 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin', 'cross-origin-embedder-policy': 'credentialless', 'cache-control': 'public, max-age=600' };
+  if (!permitted(req, self)) return new Response(JSON.stringify({ error: 'blocked' }), { status: 403, headers: { ...cors, 'content-type': 'application/json' } });
+  const type = (self.searchParams.get('type') || 'web').toLowerCase();
+  if (type === 'img') return imageProxy(self, req, ctx, cors);
+  const json = self.searchParams.get('format') === 'json' || (req.headers.get('accept') || '').includes('application/json') || type !== 'web';
+  const ctype = json ? 'application/json' : 'text/html; charset=utf-8';
+  const q = (self.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+  const asked = (self.searchParams.get('e') || 'ddg').toLowerCase();
+  const safe = safeOf((self.searchParams.get('ss') || 'moderate').toLowerCase());
+  if (!q) return new Response(JSON.stringify({ error: 'missing q' }), { status: 400, headers: { ...cors, 'content-type': ctype } });
+  if (!ASK[asked]) return new Response(JSON.stringify({ error: 'unknown engine' }), { status: 400, headers: { ...cors, 'content-type': ctype } });
+  const cache = caches.default;
+  const ck = new Request(`https://search.cache/v10/${json ? 'j' : 'h'}/${type}/${asked}/${safe}/${encodeURIComponent(q.toLowerCase())}`);
+  const hit = await cache.match(ck);
+  if (hit) return new Response(hit.body, { headers: { ...cors, 'content-type': ctype } });
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), type === 'web' ? ASK_MS + 1000 : 12000);
+  let body = '', keep = false;
+  try {
+    if (type === 'images') {
+      const found = await findImages(q, safe, ctl.signal);
+      body = JSON.stringify({ q, images: found.list, why: found.why }); keep = found.list.length > 0;
+    } else if (type === 'videos') {
+      const list = await findVideos(q, safe, ctl.signal);
+      body = JSON.stringify({ q, videos: list }); keep = list.length > 0;
+    } else if (type === 'news') {
+      const list = await bingNews(q, ctl.signal);
+      body = JSON.stringify({ q, news: list }); keep = list.length > 0;
+    } else if (type === 'ia') {
+      const ia = await ddgIA(q, ctl.signal);
+      body = JSON.stringify({ q, ia }); keep = true;
+    } else {
+      const found = await findResults(q, asked, safe);
+      const sources = (found.sources || []).map(e => SEARCH_NAME[e]);
+      found.note = !found.engine ? ''
+        : found.engine !== asked ? `${SEARCH_NAME[asked]} won't answer Copper's server, so these are ${SEARCH_NAME[found.engine]} results.`
+        : sources.length > 1 ? `merged from ${sources.join(' · ')}` : '';
+      body = json
+        ? JSON.stringify({ q, asked, engine: found.engine, fellBack: !!found.engine && found.engine !== asked, sources: found.sources || [],
+            results: found.results, tried: found.tried, note: found.note, safe })
+        : searchHtml(q, asked, found);
+      keep = found.results.length > 0;
+    }
+  } catch (err) {
+    return new Response(JSON.stringify({ error: whyOf(err) }), { status: 502, headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  } finally { clearTimeout(timer); }
+  const res = new Response(body, { headers: { ...cors, 'content-type': ctype } });
+  if (keep) ctx.waitUntil(cache.put(ck, res.clone()));
+  return res;
+}
+
 /* ---- manga ---------------------------------------------------------------
    MangaDex sends no CORS headers to other sites, challenges requests that look like a browser coming
    from a datacenter, and refuses its own images unless the referer is mangadex.org — which is what
@@ -373,35 +668,6 @@ async function mangaRoute(req, self, ctx) {
   }
   const res = new Response(up.body, { status: 200, headers: { ...cors, 'content-type': type, 'cache-control': cacheFor } });
   if (cover) ctx.waitUntil(cache.put(key, res.clone()));
-  return res;
-}
-
-async function searchRoute(req, self, ctx) {
-  // cross-origin-embedder-policy is what lets Copper's isolated page frame this document at all;
-  // without it Chrome refuses the frame with ERR_BLOCKED_BY_RESPONSE and the tab looks blank.
-  const cors = { 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin', 'cross-origin-embedder-policy': 'credentialless', 'cache-control': 'public, max-age=600' };
-  if (!permitted(req, self)) return new Response(JSON.stringify({ error: 'blocked' }), { status: 403, headers: { ...cors, 'content-type': 'application/json' } });
-  const q = (self.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 160);
-  const asked = (self.searchParams.get('e') || 'ddg').toLowerCase();
-  const json = self.searchParams.get('format') === 'json' || (req.headers.get('accept') || '').includes('application/json');
-  const type = json ? 'application/json' : 'text/html; charset=utf-8';
-  if (!q) return new Response(JSON.stringify({ error: 'missing q' }), { status: 400, headers: { ...cors, 'content-type': type } });
-  if (!ASK[asked]) return new Response(JSON.stringify({ error: 'unknown engine' }), { status: 400, headers: { ...cors, 'content-type': type } });
-  const cache = caches.default;
-  const ck = new Request(`https://search.cache/${json ? 'j' : 'h'}/${asked}/${encodeURIComponent(q.toLowerCase())}`);
-  const hit = await cache.match(ck);
-  if (hit) return new Response(hit.body, { headers: { ...cors, 'content-type': type } });
-  const found = await findResults(q, asked);
-  const sources = (found.sources || []).map(e => SEARCH_NAME[e]);
-  found.note = !found.engine ? ''
-    : found.engine !== asked ? `${SEARCH_NAME[asked]} won't answer Copper's server, so these are ${SEARCH_NAME[found.engine]} results.`
-    : sources.length > 1 ? `merged from ${sources.join(' · ')}` : '';
-  const body = json
-    ? JSON.stringify({ q, asked, engine: found.engine, fellBack: !!found.engine && found.engine !== asked, sources: found.sources || [],
-        results: found.results, tried: found.tried, note: found.note })
-    : searchHtml(q, asked, found);
-  const res = new Response(body, { headers: { ...cors, 'content-type': type } });
-  if (found.results.length) ctx.waitUntil(cache.put(ck, res.clone()));
   return res;
 }
 

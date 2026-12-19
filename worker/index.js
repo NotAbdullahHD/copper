@@ -493,11 +493,49 @@ function keepRelevant(list, q) {
     return tk.some(t => h.includes(t));
   });
 }
-async function findVideos(q, ss, signal) {
-  for (let i = 0; i < 3; i++) {
-    try { const list = await ddgVideos(q, ss, signal); if (list.length) return list; } catch {}
+/* DuckDuckGo's video list refuses a server address after a few calls, so two public YouTube
+   front-ends (Invidious and Piped) answer next, and Bing's list is the last resort. */
+const fmtDur = s => { s = Math.max(0, parseInt(s, 10) || 0); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60, p = n => String(n).padStart(2, '0'); return h ? h + ':' + p(m) + ':' + p(x) : p(m) + ':' + p(x); };
+async function invidiousVideos(q, signal) {
+  const r = await fetch('https://invidious.materialio.us/api/v1/search?q=' + encodeURIComponent(q) + '&type=video', { headers: { 'user-agent': UA, accept: 'application/json' }, signal });
+  if (!r.ok) throw new Error('invidious ' + r.status);
+  const j = await r.json(); if (!Array.isArray(j)) throw new Error('invidious non-list');
+  const seen = new Set(), out = [];
+  for (const x of j) {
+    if (!x || !x.videoId || !x.title || x.liveNow) continue;
+    const link = 'https://www.youtube.com/watch?v=' + x.videoId;
+    const k = canon(link); if (!k || seen.has(k)) continue; seen.add(k);
+    const th = (x.videoThumbnails || []).filter(t => /^https:\/\//i.test(t.url || '')).sort((a, b) => (b.width || 0) - (a.width || 0))[0];
+    out.push({ url: link, page: '', thumb: 'https://i.ytimg.com/vi/' + x.videoId + '/hqdefault.jpg', title: plain(x.title).slice(0, 160),
+      duration: fmtDur(x.lengthSeconds), desc: plain(x.description || '').slice(0, 200), site: 'youtube.com', author: plain(x.author || '').slice(0, 40) });
+    if (out.length >= 24) break;
   }
-  return keepRelevant(await bingVideos(q, ss, signal), q);
+  return out;
+}
+async function pipedVideos(q, signal) {
+  const r = await fetch('https://api.piped.private.coffee/search?q=' + encodeURIComponent(q) + '&filter=videos', { headers: { 'user-agent': UA, accept: 'application/json' }, signal });
+  if (!r.ok) throw new Error('piped ' + r.status);
+  const j = await r.json(); const arr = (j && j.items) || []; if (!Array.isArray(arr)) throw new Error('piped non-list');
+  const seen = new Set(), out = [];
+  for (const x of arr) {
+    const id = /(?:\?|&)v=([\w-]{6,})/.exec(String(x.url || '')); if (!id || !x.title) continue;
+    const link = 'https://www.youtube.com/watch?v=' + id[1];
+    const k = canon(link); if (!k || seen.has(k)) continue; seen.add(k);
+    out.push({ url: link, page: '', thumb: 'https://i.ytimg.com/vi/' + id[1] + '/hqdefault.jpg', title: plain(x.title).slice(0, 160),
+      duration: fmtDur(x.duration), desc: plain(x.shortDescription || '').slice(0, 200), site: 'youtube.com', author: plain(x.uploaderName || '').slice(0, 40) });
+    if (out.length >= 24) break;
+  }
+  return out;
+}
+async function findVideos(q, ss, signal) {
+  let why = '';
+  for (let i = 0; i < 2; i++) {
+    try { const list = await ddgVideos(q, ss, signal); if (list.length) return { list, why: 'ddg' }; why += 'empty;'; } catch (e) { why += whyOf(e) + ';'; }
+  }
+  try { const list = await invidiousVideos(q, signal); if (list.length) return { list, why: 'invidious' }; why += 'inv empty;'; } catch (e) { why += 'inv ' + whyOf(e) + ';'; }
+  try { const list = await pipedVideos(q, signal); if (list.length) return { list, why: 'piped' }; why += 'piped empty;'; } catch (e) { why += 'piped ' + whyOf(e) + ';'; }
+  let bing = []; try { bing = keepRelevant(await bingVideos(q, ss, signal), q); } catch (e) { why += 'bing ' + whyOf(e); }
+  return { list: bing, why: 'bing ' + bing.length + ' / ' + why };
 }
 /* Pictures from other sites often refuse to load in a frame, so image previews go through here. */
 async function imageProxy(self, req, ctx, hdr) {
@@ -572,8 +610,8 @@ async function searchRoute(req, self, ctx) {
       const found = await findImages(q, safe, ctl.signal);
       body = JSON.stringify({ q, images: found.list }); keep = found.list.length > 0;
     } else if (type === 'videos') {
-      const list = await findVideos(q, safe, ctl.signal);
-      body = JSON.stringify({ q, videos: list }); keep = list.length > 0;
+      const found = await findVideos(q, safe, ctl.signal);
+      body = JSON.stringify({ q, videos: found.list }); keep = found.list.length > 0;
     } else if (type === 'news') {
       const list = await bingNews(q, ctl.signal);
       body = JSON.stringify({ q, news: list }); keep = list.length > 0;

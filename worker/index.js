@@ -657,6 +657,124 @@ async function searchRoute(req, self, ctx) {
   return res;
 }
 
+/* ---- omnibox APIs ---------------------------------------------------------
+   /api/suggest proxies DuckDuckGo's autocomplete list. /api/linkcheck asks Nocturne's public
+   link checker whether common school filters block a URL. Both answer JSON with CORS headers and
+   cache good answers; failures return a small JSON error so the browser can hide the UI quietly. */
+const OMNIBOX_CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-allow-headers': 'Content-Type', 'access-control-max-age': '86400', 'cross-origin-resource-policy': 'cross-origin', 'cross-origin-embedder-policy': 'credentialless' };
+const OMNIBOX_TTL = 900; // 15 minutes for link checks
+const SUGGEST_TTL = 600; // 10 minutes for autocomplete
+const LINKCHECK_BASES = ['https://lc.nocturne.lol/api/v1/linkcheck', 'https://nocturne.lol/api/v1/linkcheck'];
+let linkcheckBase = 0; // remember which host answered last in this isolate
+function omniJson(body, status = 200, extra = {}) {
+  return new Response(JSON.stringify(body), { status, headers: { ...OMNIBOX_CORS, 'content-type': 'application/json; charset=utf-8', ...extra } });
+}
+function omniOptions(req) {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: OMNIBOX_CORS });
+  if (req.method !== 'GET') return omniJson({ error: 'method not allowed' }, 405, { 'cache-control': 'no-store' });
+  return null;
+}
+async function omniFetch(url, opts, ms) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try { return await fetch(url, { ...opts, signal: ctl.signal }); }
+  finally { clearTimeout(timer); }
+}
+function cleanSuggestions(raw) {
+  const arr = Array.isArray(raw) ? raw[1] : (raw && Array.isArray(raw.suggestions) ? raw.suggestions : []);
+  const out = [], seen = new Set();
+  for (const x of arr) {
+    const s = String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
+    if (!s) continue;
+    const k = s.toLowerCase(); if (seen.has(k)) continue;
+    seen.add(k); out.push(s);
+    if (out.length >= 8) break;
+  }
+  return out;
+}
+async function suggestRoute(req, self, ctx) {
+  const opt = omniOptions(req); if (opt) return opt;
+  const q = (self.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+  if (!q) return omniJson({ error: 'missing q', q: '', suggestions: [] }, 400, { 'cache-control': 'no-store' });
+  const cache = caches.default;
+  const ck = new Request('https://suggest.cache/v1/' + encodeURIComponent(q.toLowerCase()));
+  try {
+    const hit = await cache.match(ck);
+    if (hit) return new Response(hit.body, { headers: { ...OMNIBOX_CORS, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=' + SUGGEST_TTL } });
+  } catch {}
+  try {
+    const r = await omniFetch('https://ac.duckduckgo.com/ac/?q=' + encodeURIComponent(q) + '&type=list', { headers: { 'user-agent': UA, 'accept': 'application/json, text/javascript, */*' } }, 4500);
+    if (!r.ok) throw new Error('suggest ' + r.status);
+    const suggestions = cleanSuggestions(await r.json());
+    const res = omniJson({ q, suggestions }, 200, { 'cache-control': 'public, max-age=' + SUGGEST_TTL });
+    if (suggestions.length) ctx.waitUntil(cache.put(ck, res.clone()).catch(() => {}));
+    return res;
+  } catch {
+    return omniJson({ error: 'suggest unavailable', q, suggestions: [] }, 502, { 'cache-control': 'no-store' });
+  }
+}
+function validLinkcheckUrl(raw) {
+  if (!raw || raw.length > 2048) return null;
+  let u; try { u = new URL(raw); } catch { return null; }
+  if (!/^https?:$/.test(u.protocol) || !u.hostname) return null;
+  u.hash = '';
+  return u.href;
+}
+function cleanLinkcheck(data, url) {
+  if (!data || typeof data !== 'object' || !Array.isArray(data.results)) return null;
+  const results = [];
+  for (const x of data.results.slice(0, 32)) {
+    if (!x || typeof x !== 'object') continue;
+    const id = String(x.id || '').slice(0, 40);
+    const label = String(x.label || id).slice(0, 80);
+    if (!id || !label) continue;
+    results.push({
+      id, label,
+      category: x.category == null ? '' : String(x.category).slice(0, 120),
+      blocked: x.blocked === true ? true : (x.blocked === false ? false : null),
+      ms: Number.isFinite(+x.ms) ? Math.max(0, Math.round(+x.ms)) : null,
+      ...(x.error ? { error: String(x.error).slice(0, 120) } : {}),
+    });
+  }
+  if (!results.length) return null;
+  const blocked = results.filter(x => x.blocked === true).length;
+  const allowed = results.filter(x => x.blocked === false).length;
+  return {
+    url,
+    checkedAt: data.checkedAt ? String(data.checkedAt).slice(0, 40) : new Date().toISOString(),
+    summary: { total: results.length, blocked, allowed, errors: results.length - blocked - allowed },
+    results,
+  };
+}
+async function linkcheckRoute(req, self, ctx) {
+  const opt = omniOptions(req); if (opt) return opt;
+  const url = validLinkcheckUrl((self.searchParams.get('url') || '').trim());
+  if (!url) return omniJson({ error: 'invalid url' }, 400, { 'cache-control': 'no-store' });
+  const cache = caches.default;
+  const ck = new Request('https://linkcheck.cache/v1/' + encodeURIComponent(url));
+  try {
+    const hit = await cache.match(ck);
+    if (hit) return new Response(hit.body, { headers: { ...OMNIBOX_CORS, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=' + OMNIBOX_TTL } });
+  } catch {}
+  let clean = null;
+  for (let n = 0; n < LINKCHECK_BASES.length; n++) {
+    const idx = (linkcheckBase + n) % LINKCHECK_BASES.length;
+    const base = LINKCHECK_BASES[idx];
+    try {
+      const r = await omniFetch(base + '?url=' + encodeURIComponent(url) + '&filters=all', { headers: { 'user-agent': UA, 'accept': 'application/json' } }, idx === 0 ? 6000 : 15000);
+      if (!r.ok) throw new Error('linkcheck ' + r.status);
+      clean = cleanLinkcheck(await r.json(), url);
+      if (!clean) throw new Error('bad linkcheck reply');
+      linkcheckBase = idx;
+      break;
+    } catch {}
+  }
+  if (!clean) return omniJson({ error: 'link check unavailable' }, 502, { 'cache-control': 'no-store' });
+  const res = omniJson(clean, 200, { 'cache-control': 'public, max-age=' + OMNIBOX_TTL });
+  ctx.waitUntil(cache.put(ck, res.clone()).catch(() => {}));
+  return res;
+}
+
 /* ---- manga ---------------------------------------------------------------
    MangaDex sends no CORS headers to other sites, challenges requests that look like a browser coming
    from a datacenter, and refuses its own images unless the referer is mangadex.org — which is what
@@ -808,6 +926,8 @@ export default {
       try { const t = new URL(self.pathname.slice(3) + self.search); if (/^https?:$/.test(t.protocol)) raw = t.href; } catch {}
     }
     if (self.pathname === '/search') return searchRoute(req, self, ctx);
+    if (self.pathname === '/api/suggest') return suggestRoute(req, self, ctx);
+    if (self.pathname === '/api/linkcheck') return linkcheckRoute(req, self, ctx);
     if (self.pathname === '/mg' || self.pathname === '/mg/img') return mangaRoute(req, self, ctx);
     if (self.pathname === '/wm') return watchmode(self, req, env || {}, ctx);
     if (self.pathname === '/snd') return sounds(self, req, env || {}, ctx);

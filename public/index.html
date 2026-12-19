@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&amp;family=Comic+Neue:wght@400;700&amp;family=Comic+Relief:wght@400;700&amp;family=Fredoka:wght@300..700&amp;family=Mali:wght@400;600&amp;family=Patrick+Hand&amp;family=Playpen+Sans:wght@100..800&amp;family=Shantell+Sans:wght@300..800&amp;family=Short+Stack&amp;family=Sniglet:wght@400;800&amp;display=swap">
-<link rel="stylesheet" href="css/style.css?v=20">
+<link rel="stylesheet" href="css/style.css?v=21">
 <link rel="stylesheet" href="winter/winter.css">
 <script>try{const r=document.documentElement,g=k=>JSON.parse(localStorage.getItem('copper.'+k)),a=g('accent'),t=g('theme')||'copper',f=g('font');r.dataset.theme=t;if(a)r.style.setProperty('--accent',a);if(f)r.style.setProperty('--font-main',f)}catch(e){}</script>
 </head>
@@ -59,11 +59,14 @@
     <img id="golem" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAACACAYAAAD03Gy6AAADiUlEQVR4nO2dO4+MYRiG5/CNDXbXkiimokAcOlmRiGzEoSHR6IRGSFa7EqJR6PYfiELFDxDstqJAp5Gg2GjGIgjmtOb0ff7B/UTenVybuK/2+d73e2eueZL3POXSBufenUtFSvn5uw/L69WWcVChG/C/YwEwFgBjATAWAGMBMBYAk9ENiDhcn6abMFacATAWAGMBMBYAYwEwFgBjATAbfhzw6v0K3YSx4gyAsQAYC4CxABgLgLEAGAuASd4z8/bBdblvZ6qmhxrdZkvGa+WgiUF4MMplvBKUb/aGMn5k4VHSd+gMgLEAGAuAsQAYC4CxABgLgEleD9iaaYebM91NXm180y8odD++VqnKeH80kvGJLCqfdDwhxBkAYwEwFgBjATAWAGMBMBYAkzwOaLz7KONV3Y0vHVtckgOFm6cPyY74xaO7Zf2zi8uy/ltndP0XZnfJ+lNxBsBYAIwFwFgAjAXAWACMBcAkjwPyQTRfr9cDbpw6IPvh++vbZPlBrufrF04e1A8M+zL88kNDxlNxBsBYAIwFwFgAjAXAWACMBcAkjwOi7fu1YN/N1bl9Mt4b6H09vWDfzpXje2T8ddDP//lHjxNScQbAWACMBcBYAIwFwFgAjAXAlJ/fPis70ltq2lEWzPdPT+p7P4Pp/JDonG8RHCTOc72e0Wo3dfmS/gDdgY47A2AsAMYCYCwAxgJgLADGAmCy9ve2fCAPxgHRvpzBjJ7PrwQd+aLQ9QfhUh49END63ZXxrKrb3+0H9xX9c4vMumIBMBYAYwEwFgBjATAWAJMFx3hLwbWbpXKRNt8e1R9Mt4f9/Dcrn3X1Qfm9O7fLeCX4DUcfzxkAYwEwFgBjATAWAGMBMBYAk7XX1uQDxSZ9hCCabZ8sJmT80w+976YaHECo79D7jkbBvaOj4HxBt9+T8VpV/4bbff3/A84AGAuAsQAYC4CxABgLgLEAmOzpl458INj2Et4HdHlmSsaLYF9RJ1hP6ATniLOK/o0Nc13+8ar+n7NgOSRc73AGwFgAjAXAWACMBcBYAIwFwCT/n3DEs/kTuqMf9PPP3X+R1MYn1+bk+6N+/PnE90c4A2AsAMYCYCwAxgJgLADGAmCS7w2N+NXS6w3RvaOphPuexvv6EGcAjAXAWACMBcBYAIwFwFgAzNjHActf2XHAUvD+xOuEknEGwFgAjAXAWACMBcBYAIwFwPwFYL7D3D3oXiwAAAAASUVORK5CYII=" alt="Copper golem" title="Click me">
     <div id="golem-eyes" aria-hidden="true"><i></i><i></i></div>
     <form id="sf" autocomplete="off">
-      <input id="q" placeholder="Search or type a link" spellcheck="false" aria-label="Search">
+      <input id="q" placeholder="Search or type a link" spellcheck="false" aria-label="Search" aria-autocomplete="list" aria-controls="sugg" aria-expanded="false">
       <kbd>/</kbd>
       <span id="qmode" hidden></span>
+      <button id="lc" class="lc-badge" type="button" hidden title="Check school filters" aria-label="Check school filters" aria-expanded="false" aria-controls="lcpop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.2c0 4.4 3 7.8 7.5 9.8 4.5-2 7.5-5.4 7.5-9.8V6L12 3Z"/><path d="m8.6 12 2.2 2.2 4.6-4.8"/></svg><span>filters</span></button>
       <button id="go" type="submit">Go</button>
     </form>
+    <div id="sugg" class="sugg" role="listbox" hidden></div>
+    <div id="lcpop" class="lc-pop" role="dialog" aria-label="School filter results" hidden></div>
   </div>
   <nav class="tiles" id="tiles" aria-label="Shortcuts"></nav>
   <div class="recent" id="recent"></div>
@@ -201,6 +204,7 @@
 <script src="js/config.local.js"></script>
 <script src="js/overrides.js"></script>
 <script src="js/app.js?v=10"></script>
+<script src="js/omnibox.js?v=1"></script>
 <script src="js/faultCodes.js?v=1"></script>
 <script src="js/proxy.js?v=2"></script>
 <script src="js/tabs.js?v=10"></script>

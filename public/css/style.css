@@ -39,7 +39,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #home{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding-top:clamp(72px,27vh,300px)}
 .brand{position:relative;font:600 clamp(56px,8vw,84px)/1 var(--serif);letter-spacing:.01em;margin-bottom:12px}
 
-.searchwrap{position:relative;width:min(var(--w),92vw)}
+.searchwrap{position:relative;z-index:10;width:min(var(--w),92vw)}
 #golem{position:absolute;left:22px;bottom:100%;width:36px;height:48px;image-rendering:pixelated;
   filter:var(--golem);cursor:pointer;transform-origin:50% 100%;z-index:2;transition:filter .6s,transform .18s ease}
 #golem.hop{animation:hop .42s cubic-bezier(.3,.7,.4,1)}
@@ -652,6 +652,44 @@ body.viewing #ping{display:none}
 #qmode{flex:none;font:500 10.5px/1 var(--font-main);letter-spacing:.06em;padding:4px 7px;border-radius:3px;
   border:1px solid var(--line);color:var(--muted)}
 #qmode[data-k=url]{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+/* ---------- omnibox: suggestions + school filter checker ---------- */
+.lc-badge{flex:none;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--muted);font:500 10.5px/1 var(--font-main);letter-spacing:.03em;white-space:nowrap;transition:border-color var(--step),color var(--step),background var(--step)}
+.lc-badge[hidden]{display:none}
+.lc-badge svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lc-badge:hover,.lc-badge.on{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.sugg,.lc-pop{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:45;background:var(--surface);border:1px solid var(--line);border-radius:var(--r,10px);box-shadow:0 18px 44px #0009;color:var(--text);animation:rise .12s ease both}
+.sugg[hidden],.lc-pop[hidden]{display:none}
+.sugg{padding:5px;max-height:min(360px,50vh);overflow:auto}
+.sugg-item{display:flex;align-items:center;width:100%;padding:9px 11px;border-radius:7px;text-align:left;color:var(--text);font:13px var(--font-main);transition:background .12s,color .12s}
+.sugg-item:hover,.sugg-item.on{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+.sugg-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lc-pop{padding:14px 14px 10px;max-height:min(470px,62vh);overflow:auto}
+.lc-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.lc-ico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));flex:none}
+.lc-ico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lc-titles{min-width:0;flex:1;display:grid;gap:2px}
+.lc-titles b{font:600 15px var(--serif);color:var(--text)}
+.lc-titles small{font:11px var(--mono);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lc-x{width:26px;height:26px;border-radius:6px;color:var(--muted);font-size:17px;line-height:1;flex:none}
+.lc-x:hover{background:var(--bg);color:var(--text)}
+.lc-sum{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.lc-chip{font:500 10.5px var(--font-main);padding:4px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.lc-chip.blocked{color:#e58d7c;border-color:color-mix(in srgb,#e0523f 40%,var(--line));background:color-mix(in srgb,#e0523f 8%,transparent)}
+.lc-chip.allowed{color:#7ccf9a;border-color:color-mix(in srgb,#49c47a 35%,var(--line));background:color-mix(in srgb,#49c47a 7%,transparent)}
+.lc-list{display:grid;gap:2px}
+.lc-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 3px;border-top:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
+.lc-row:first-child{border-top:0}
+.lc-name{min-width:0;display:flex;align-items:baseline;gap:8px;overflow:hidden}
+.lc-name b{font:500 12.5px var(--font-main);color:var(--text);white-space:nowrap}
+.lc-name small{font:11px var(--font-main);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lc-st{flex:none;font:500 10.5px var(--font-main);padding:3px 7px;border-radius:4px;border:1px solid var(--line);color:var(--muted)}
+.lc-row.blocked .lc-st{color:#e58d7c;border-color:color-mix(in srgb,#e0523f 40%,var(--line))}
+.lc-row.allowed .lc-st{color:#7ccf9a;border-color:color-mix(in srgb,#49c47a 30%,var(--line))}
+.lc-note{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font:10px var(--mono);color:var(--muted)}
+.lc-loading{display:flex;align-items:center;gap:10px;padding:8px 2px 12px;color:var(--muted);font:12px var(--font-main)}
+.lc-loading i{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:gos .8s linear infinite}
+@media(prefers-reduced-motion:reduce){.lc-loading i,.sugg,.lc-pop{animation:none}}
+@media(max-width:540px){.lc-badge span{display:none}.lc-badge{padding:0 7px}.lc-name{flex-direction:column;gap:1px}.lc-row{padding:8px 2px}}
 /* ---------- golem states ---------- */
 .searchwrap:focus-within #golem{transform:translateY(3px)}
 /* the lids cover the sprite's own 8x8 eye cut-outs at (32,40) and (56,40) of 96x128 */

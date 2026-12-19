@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node node/server.js",
+    "build:svg": "node node/build-svg.js",
     "deploy:surge": "node node/surge.js"
   },
   "engines": {

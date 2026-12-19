@@ -18,6 +18,7 @@ const emailProblem=raw=>{const e=String(raw||'').trim();return !e||GMAIL.test(e)
 const fail=e=>{
   const m=String((e&&e.message)||e||'');
   if(/slow down/i.test(m))throw new Error('slow down a little');
+  if(/automod: /i.test(m))throw new Error('automod held your edit · '+m.replace(/^.*automod: /i,''));
   if(/invalid login credentials/i.test(m))throw new Error('wrong username or password');
   if(/already registered|already been registered|user_already_exists/i.test(m))throw new Error('that username is taken');
   if(/database error saving new user/i.test(m))throw new Error("that username can't be used (3-20 letters, numbers or _, and not a reserved word)");
@@ -34,7 +35,7 @@ const fail=e=>{
 };
 const ok=async p=>{const r=await p;if(r.error)fail(r.error);return r.data};
 const PUB_BASE='id,username,display_name,color,avatar,avatar_url,banner_url,pronouns,bio,role,created_at';
-// avatar_decoration is a newer column (supabase/chat-v6-profile.sql). Until that script has been run, everything
+// avatar_decoration is a newer column (added by supabase/chat-v8-automod.sql). Until that script has been run, everything
 // keeps working without it: the first request that mentions it fails, we notice, and fall back to the old list.
 const has={avatar_decoration:true,profile_decoration:true};   // each new column is dropped on its own if the database does not have it yet
 const pubCols=()=>PUB_BASE+Object.keys(has).filter(k=>has[k]).map(k=>','+k).join('');
@@ -118,8 +119,14 @@ window.ChatAPI={
   async message(id){const d=await ok(sb.from('messages').select(MSG).eq('id',id).eq('reactions.active',true).maybeSingle());return d&&clean(d)},
   async send(scope,content,replyTo,gifUrl){
     const row={user_id:uid,content,[col(scope)]:val(scope)};if(replyTo)row.reply_to=replyTo;if(gifUrl)row.gif_url=gifUrl;
-    const d=await ok(sb.from('messages').insert(row).select('id').single());
-    return this.message(d.id);
+    // not .single(): when automod holds a message the insert stores nothing, and PostgREST would roll the whole call back (the strike with it)
+    const r=await sb.from('messages').insert(row).select('id');
+    if(r.error)fail(r.error);
+    if(!r.data||!r.data.length){   // held by automod (supabase/chat-v8-automod.sql): ask it why
+      let why='';try{const w=await sb.rpc('automod_check',{txt:content||'',dm:!!scope.dm});why=w.data||''}catch{}
+      throw new Error('automod held that message'+(why?' · '+why:''));
+    }
+    return this.message(r.data[0].id);
   },
   async edit(id,content){await ok(sb.from('messages').update({content}).eq('id',id))},
   async remove(id){await ok(sb.from('messages').update({deleted:true}).eq('id',id))},
@@ -149,6 +156,8 @@ window.ChatAPI={
     const d=await ok(sb.from('messages').select('channel_id,user_id,content,created_at').not('channel_id','is',null).eq('deleted',false).order('created_at',{ascending:false}).limit(400));
     return d||[];
   },
+  rt:(name,config)=>sb.channel(name,config),   // a bare realtime channel, for voice.js
+  rtOff:c=>sb.removeChannel(c),
   typing(key,cb){ // "someone is typing" travels as a live signal only, nothing is stored
     const c=sb.channel('typing-'+key,{config:{broadcast:{self:false}}}).on('broadcast',{event:'typing'},p=>{if(p.payload&&p.payload.id)cb(p.payload.id)}).subscribe();
     return{send:()=>{c.send({type:'broadcast',event:'typing',payload:{id:uid}})},off:()=>sb.removeChannel(c)};
@@ -182,6 +191,13 @@ window.ChatAPI={
   },
 
   /* ----- moderation ----- */
+  async recordIp(){ // tells the server which address you come from (used by IP bans)
+    if(this._ip)return;
+    try{const t=await(await fetch('https://www.cloudflare.com/cdn-cgi/trace')).text(),m=/^ip=(.+)$/m.exec(t);if(m){this._ip=m[1].trim();await sb.rpc('record_ip',{addr:this._ip})}}catch{}
+  },
+  adminUsers:()=>ok(sb.rpc('admin_users')),
+  async banIp(id){await ok(sb.rpc('ban_ip',{target:id,why:''}))},
+  async unbanIp(id){await ok(sb.rpc('unban_ip',{target:id}))},
   async ban(id,minutes){await ok(sb.rpc('ban_user',{target:id,minutes:minutes||null,why:''}))},
   async unban(id){await ok(sb.rpc('unban_user',{target:id}))},
   async setRole(id,role){await ok(sb.rpc('set_role',{target:id,new_role:role}))}

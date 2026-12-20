@@ -12,8 +12,9 @@ function routeNow() {
   if ($('#st').open) return '/settings/' + spanel;
   return HOME;
 }
+const svgRoute = () => /\.svg$/i.test(location.pathname) || location.pathname.indexOf('/gh/') === 0;
 function setPath(p, push) {
-  if (location.pathname === p) return;
+  if (location.pathname === p || svgRoute()) return;
   try { (push ? history.pushState : history.replaceState).call(history, null, '', p); } catch {}
 }
 function paintDock(p) {

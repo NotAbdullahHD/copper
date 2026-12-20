@@ -153,6 +153,15 @@ app.use((req, res, next) => {
   }
   next();
 });
+// Homebrew Hub catalogue for local dev: the deployed Lite worker does not allow localhost, so the
+// optional Node server fetches the public JSON for the emulator page. Static hosts use the worker.
+app.get('/api/homebrew/search', async (req, res) => {
+  try {
+    const r = await fetch('https://hh3.gbdev.io/api/search?results=50&typetag=game', { headers: { accept: 'application/json', 'user-agent': 'copper-local/1' } });
+    if (!r.ok) return res.status(502).json({ error: 'homebrew hub answered ' + r.status });
+    res.set('Cache-Control', 'public, max-age=300').type('application/json').send(await r.text());
+  } catch { res.status(502).json({ error: 'homebrew hub unavailable' }); }
+});
 app.use(express.static(join(root, 'public')));
 app.use('/scramjet', express.static(scramjetPath));
 app.use('/controller', express.static(nm('@mercuryworkshop/scramjet-controller/dist')));

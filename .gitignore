@@ -8,3 +8,8 @@ public/.surge/
 # here.now publish state
 .herenow/
 .iko/
+
+# Single-file SVG build output and CDN deploy secret
+dist/
+apps-script/index.html
+.env.deploy

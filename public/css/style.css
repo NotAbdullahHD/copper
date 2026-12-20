@@ -1213,3 +1213,25 @@ dialog.adm{width:min(720px,96vw);max-height:84vh;padding:0;display:flex;flex-dir
 .adm-list{overflow:auto;padding:6px 8px}.adm-r{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:9px 8px;border-bottom:1px solid var(--line)}
 .adm-i{display:grid;min-width:0}.adm-i small{color:var(--muted);font-size:11.5px}.adm-a{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .adm-a select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+
+/* ---------- retro console emulator (games > emulator) ---------- */
+#emu-panel{max-width:1080px;margin:0 auto 18px}
+.emu-drop{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 20px;border:1px dashed color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:var(--r);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 8%,var(--surface)),var(--surface));transition:border-color .15s,background .15s}
+.emu-drop.drag{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+.emu-drop-copy{min-width:0}
+.emu-drop-copy b{display:block;font:600 20px var(--serif);color:var(--text);margin-bottom:6px}
+.emu-drop-copy p{margin:0 0 8px;color:var(--muted);font-size:12.5px;line-height:1.55;max-width:640px}
+.emu-drop-copy small{font:10.5px var(--font-main);letter-spacing:.04em;color:var(--muted)}
+.emu-pick{flex:none;height:38px;padding:0 18px;font-size:12.5px;cursor:pointer}
+.emucard .gcover{aspect-ratio:4/3;background:#090807}
+.emucard .gcover .gic{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;border-radius:0;background:#090807;opacity:0;transition:opacity .15s}
+.emucard .gcover.has .gic{opacity:1}
+.emucard .gcover.has .gtile{display:none}
+.emucard .emu-badge{left:6px;right:auto;background:color-mix(in srgb,var(--accent) 82%,#120a04);color:#120a04;font-weight:600}
+.emu-tip{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:11.5px;line-height:1.5;text-align:center}
+.emu-tip b{color:var(--text);font-weight:500}
+.emu-tip .mg-btn{cursor:pointer}
+.emu-error{display:grid;justify-items:center;gap:12px}
+.emu-error p{margin:0}
+.emu-error .mg-btn{cursor:pointer}
+@media(max-width:640px){.emu-drop{flex-direction:column;align-items:flex-start}.emu-pick{width:100%}.emu-tip{padding:8px 10px}}

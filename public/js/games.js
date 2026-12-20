@@ -2,7 +2,7 @@
 const gp=$('#gp'),gl=$('#gl');let gcat='all',gq='';
 const SD='https://rawcdn.githack.com/ShadowDevLabs/files/main/';        // game pages (the rawcid githack host serves text/html, with no notice page)
 const SDICON='https://cdn.jsdelivr.net/gh/ShadowDevLabs/files@main/';   // the logos living in each folder
-const CATS=['all','arcade','action','puzzle','strategy','sandbox','sports','racing','classic'];
+const CATS=['all','arcade','action','puzzle','strategy','sandbox','sports','racing','classic','emulator'];
 const BUILTIN={n:'Golem Hop',cat:'arcade',own:true,h:24,k:'copper golem jump',run:startHop};
 
 function library(){
@@ -60,19 +60,29 @@ function match(g){
   return (gcat==='all'||g.cat===gcat)&&(!q||g.n.toLowerCase().includes(q)||(g.k||'').includes(q));
 }
 function drawLib(){
-  const all=library(),list=all.filter(match);
-  const cards=list.map(card);
-  if(!cards.length){const p=document.createElement('p');p.className='gp-empty';p.textContent='nothing here for “'+gq+'”';cards.push(p)}
-  gl.replaceChildren(...cards);
-  $('#gp-count').textContent=list.length+(list.length===1?' game':' games');
-  $('#gp-cats').replaceChildren(...CATS.filter(c=>c==='all'||all.some(g=>g.cat===c)).map(c=>{
+  const all=library(),emu=gcat==='emulator';
+  const panel=$('#emu-panel'),q=$('#gp-q');
+  if(panel)panel.hidden=!emu;
+  if(q)q.placeholder=emu?'search homebrew':'search games';
+  if(emu){
+    if(window.CopperEmulator)window.CopperEmulator.showCatalog(gq);
+    else{const p=document.createElement('p');p.className='gp-empty';p.textContent='emulator is not ready';gl.replaceChildren(p);$('#gp-count').textContent='homebrew'}
+  }else{
+    const list=all.filter(match),cards=list.map(card);
+    if(!cards.length){const p=document.createElement('p');p.className='gp-empty';p.textContent='nothing here for “'+gq+'”';cards.push(p)}
+    gl.replaceChildren(...cards);
+    $('#gp-count').textContent=list.length+(list.length===1?' game':' games');
+  }
+  $('#gp-cats').replaceChildren(...CATS.filter(c=>c==='all'||c==='emulator'||all.some(g=>g.cat===c)).map(c=>{
     const b=document.createElement('button');b.type='button';b.textContent=c;b.className=c===gcat?'on':'';
     b.onclick=()=>{gcat=c;drawLib()};return b}));
 }
 
 let curGame=null,gTimer=0;
 function playGame(name,u){
+  if(window.CopperEmulator)window.CopperEmulator.stop();
   curGame=u;$('#gpl-t').textContent=name;gp.classList.add('playing');clearTimeout(gTimer);
+  $('#emu-tip').hidden=true;$('#gpl-ext').hidden=false;
   const load=document.createElement('div');load.className='gload';
   const t=document.createElement('b');t.textContent=name;
   const spin=document.createElement('span');spin.className='gspin';
@@ -106,7 +116,7 @@ function playGame(name,u){
   // some of these pages take a while on first run; say so instead of showing a spinner forever
   gTimer=setTimeout(()=>{if(!load.classList.contains('gone'))tip.textContent='still loading — big games take a minute the first time. if it stays black, use "new tab ↗" in the bar'},25000);
 }
-function stopGame(){clearTimeout(gTimer);gp.classList.remove('playing');$('#gslot').replaceChildren();curGame=null}
+function stopGame(){clearTimeout(gTimer);if(window.CopperEmulator)window.CopperEmulator.stop();gp.classList.remove('playing');$('#gslot').replaceChildren();$('#emu-tip').hidden=true;$('#gpl-ext').hidden=false;curGame=null}
 
 $('#open-games').onclick=()=>{drawLib();gp.classList.add('on')};
 $('#gp-back').onclick=()=>gp.classList.remove('on');

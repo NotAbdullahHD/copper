@@ -174,10 +174,22 @@
   <textarea id="nta" placeholder="Jot something down…" spellcheck="false"></textarea><p class="hs">saved in this browser</p></dialog>
 
 <section id="gp"><div class="mg-bar lbar"><button class="ib" id="gp-back" title="Back (Esc)">←</button><h3>games</h3><span class="status" id="gp-count"></span><input id="gp-q" placeholder="search games" spellcheck="false"></div>
-  <div id="gpbody"><div class="seg gp-cats" id="gp-cats"></div><div class="mg-grid g-grid" id="gl"></div>
-   <p class="mg-credit">a small, hand-picked library — the viral hits people actually search for, plus the classics · game files and their logos: ShadowDevLabs/files on github</p></div>
+  <div id="gpbody">
+   <div id="emu-panel" hidden>
+    <div id="emu-drop" class="emu-drop" aria-label="Load a ROM file">
+     <div class="emu-drop-copy"><b>Play a retro ROM</b>
+      <p>Drop a ROM file here or choose one from your device. Files stay in your browser and are never uploaded.</p>
+      <small>.nes · .sfc · .smc · .gba · .gbc · .gb · .nds · .n64 · .z64 · .md · .gen · .bin</small></div>
+     <button class="mg-btn pri emu-pick" id="emu-pick" type="button">Load ROM File</button>
+     <input id="emu-file" type="file" accept=".nes,.sfc,.smc,.gba,.gbc,.gb,.nds,.n64,.z64,.md,.gen,.bin" hidden>
+    </div>
+   </div>
+   <div class="seg gp-cats" id="gp-cats"></div><div class="mg-grid g-grid" id="gl"></div>
+   <p class="mg-credit">a small, hand-picked library — the viral hits people actually search for, plus the classics · game files and their logos: ShadowDevLabs/files on github · emulator: EmulatorJS · homebrew catalogue: Homebrew Hub</p></div>
   <div id="gplay"><div class="mg-bar pbar"><button class="ib" id="gpl-back" title="Back (Esc)">←</button><h3 id="gpl-t"></h3>
-   <span class="seg" style="margin-left:auto"><button id="gpl-fs">fullscreen</button><button id="gpl-ext">new tab ↗</button></span></div><div id="gslot"></div></div></section>
+   <span class="seg" style="margin-left:auto"><button id="gpl-fs">fullscreen</button><button id="gpl-ext">new tab ↗</button></span></div>
+   <div id="emu-tip" class="emu-tip" hidden><span>Save states stay in this browser — use the player's save/load state buttons. For Copper backups, open <b>Settings → Data &amp; Saves</b>.</span><button class="mg-btn" id="emu-saves" type="button">open saves in settings</button></div>
+   <div id="gslot"></div></div></section>
 <section id="mg"><div class="mg-bar"><button class="ib" id="mg-back" title="Back (Esc)">←</button><h3>manga</h3>
   <span class="seg" id="mg-tabs"><button data-t="popular" class="on">popular</button><button data-t="latest">latest</button><button data-t="library">saved</button></span>
   <input id="mg-q" placeholder="search manga" spellcheck="false"></div><div id="mgbody"></div></section>
@@ -223,6 +235,7 @@
 <script src="js/analytics.js"></script>
 <script src="js/games-data.js"></script>
 <script src="js/games.js"></script>
+<script src="js/emulator.js"></script>
 <script src="js/manga.js?v=11"></script>
 <script src="js/movies.js"></script>
 <script src="js/settings.js"></script>

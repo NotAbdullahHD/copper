@@ -7,6 +7,11 @@ const DROP = ['x-frame-options','content-security-policy','content-security-poli
 // Only these sites may use this proxy. Add your own domain here when you get one (no trailing slash).
 // A mirror (Pages, Netlify, Vercel) must be listed too, or the proxy answers "only works inside Copper".
 const ALLOWED = [
+  'https://cdn.jsdelivr.net',           // jsDelivr CDN (single-file SVG bundle and assets)
+  'https://fastly.jsdelivr.net',       // jsDelivr Fastly mirror
+  'https://originfastly.jsdelivr.net', // jsDelivr Fastly origin mirror
+  'https://script.google.com',         // Google Apps Script web app
+  'https://script.googleusercontent.com',
   'https://copper.gghh.workers.dev',   // the main site
   'https://copper.zeoghost.workers.dev', // the same worker on its workers.dev address
   'https://copper-p08m.onrender.com',  // render mirror
@@ -117,12 +122,21 @@ function upstreamReferer(req, target, self) {
   return target.origin + '/';
 }
 
+function originAllowed(o) {
+  if (!o) return false;
+  if (ALLOWED.includes(o)) return true;
+  // Apps Script HtmlService runs user HTML in a googleusercontent.com sandbox iframe.
+  try {
+    const u = new URL(o);
+    return u.protocol === 'https:' && /(^|\.)googleusercontent\.com$/i.test(u.hostname);
+  } catch { return false; }
+}
 function permitted(req, self) {
   if (req.headers.get('sec-fetch-site') === 'same-origin') return true; // the proxied page loading its own assets
   const origin = req.headers.get('origin') || '';
   let ref = '';
   try { ref = new URL(req.headers.get('referer')).origin; } catch {}
-  return [origin, ref].some(o => o === self.origin || ALLOWED.includes(o));
+  return [origin, ref].some(o => o === self.origin || originAllowed(o));
 }
 
 /* ---- search ---------------------------------------------------------------

@@ -7,6 +7,8 @@
   "scripts": {
     "start": "node node/server.js",
     "build:svg": "node node/build-svg.js",
+    "build:apps-script": "node node/build-apps-script.js",
+    "deploy:svg": "node node/build-svg.js && node node/deploy-svg.js",
     "deploy:surge": "node node/surge.js"
   },
   "engines": {

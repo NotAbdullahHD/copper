@@ -141,8 +141,12 @@ domain to `ns1`–`ns4.surge.world`). Check progress with
 Not every host will do. jsDelivr answers `.html` as `text/plain` with `nosniff`,
 so the browser prints the source instead of rendering it; it also serves from a
 path, which breaks `<base href="/">`, and `/games` is a 404 because there is no
-fallback. Any path-based host (jsDelivr, GitHub Pages project sites) needs the
-app made base-relative before it can live there.
+fallback. The workaround is the single-file SVG build: `npm run deploy:svg`
+writes `dist/index.svg` with the markup inside `<foreignObject>` and pushes it
+to the separate `copperon/assets` CDN repo. `npm run build:apps-script` writes a
+normal HTML page to paste into a Google Apps Script web app; see
+[LINKS.md](LINKS.md) for the current live links from the old provider, jsDelivr
+and Google Apps Script.
 
 Every mirror origin has to be in the Lite worker's `ALLOWED` list
 (`worker/index.js`) — the three above are, and anything with a generated name

@@ -1,6 +1,6 @@
 /* Copper Lite worker pool: normalizes COPPER_LITE (one URL or an array), pings every
    configured worker on boot and every 60 seconds, keeps the fastest responding worker in
-   window.COPPER_LITE for Lite mode, and draws the top-right latency dot + worker popover. */
+   window.COPPER_LITE for Lite mode, and draws the dock latency meter + worker popover. */
 (function () {
   const readList = typeof window.copperLiteList === 'function'
     ? value => window.copperLiteList(value)
@@ -94,19 +94,18 @@
     return probing;
   }
 
-  /* ---------- top-right latency dot + worker popover ---------- */
+  /* ---------- dock latency meter + worker popover ---------- */
   const pingEl = document.querySelector('#ping');
   const pingNum = pingEl && pingEl.querySelector('b');
   const pingPop = document.querySelector('#pingpop');
   let pingPinned = false;
   let pingCloseT = 0;
 
-  const hostLabel = url => {
-    try {
-      const u = new URL(url);
-      const path = u.pathname && u.pathname !== '/' ? u.pathname.replace(/\/+$/, '') : '';
-      return u.host + path;
-    } catch { return url; }
+  /* Workers are named by position, not by address: the host is an internal
+     detail, so the popover and tooltip never print it. */
+  const workerLabel = url => {
+    const i = workers.indexOf(url);
+    return workers.length > 1 && i >= 0 ? 'proxy worker ' + (i + 1) : 'proxy worker';
   };
 
   function paintPopover(snap) {
@@ -125,7 +124,7 @@
     for (const w of list) {
       const row = document.createElement('div');
       row.className = 'ping-row' + (w.active ? ' on' : '') + (w.status === 'down' ? ' down' : '');
-      row.title = w.url;
+      row.title = workerLabel(w.url);
       const dot = document.createElement('i');
       dot.className = 'ping-dot ' + w.status;
       dot.setAttribute('aria-hidden', 'true');
@@ -133,7 +132,7 @@
       meta.className = 'ping-meta';
       const url = document.createElement('span');
       url.className = 'ping-url';
-      url.textContent = hostLabel(w.url);
+      url.textContent = workerLabel(w.url);
       const sub = document.createElement('small');
       sub.className = 'ping-sub';
       sub.textContent = w.status === 'up'
@@ -147,7 +146,7 @@
       st.textContent = w.status === 'up' ? (w.active ? 'fastest' : 'up') : w.status === 'down' ? 'down' : 'checking';
       const ms = document.createElement('b');
       ms.className = 'ping-ms';
-      ms.textContent = w.ms != null ? w.ms + 'ms' : w.status === 'down' ? '—' : '…';
+      ms.textContent = w.ms != null ? w.ms + ' ms' : w.status === 'down' ? '—' : '…';
       stat.append(st, ms);
       row.append(dot, meta, stat);
       rows.append(row);
@@ -168,8 +167,8 @@
     const up = list.filter(w => w.status === 'up').sort((a, b) => a.ms - b.ms);
     if (up.length) {
       pingEl.dataset.state = 'ok';
-      pingNum.textContent = up[0].ms + 'ms';
-      pingEl.title = 'proxy latency · ' + hostLabel(up[0].url);
+      pingNum.textContent = up[0].ms + ' ms';
+      pingEl.title = 'proxy latency';
     } else if (list.every(w => w.status === 'checking')) {
       pingEl.dataset.state = 'checking';
       pingNum.textContent = '…';

@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&amp;family=Comic+Neue:wght@400;700&amp;family=Comic+Relief:wght@400;700&amp;family=Fredoka:wght@300..700&amp;family=Mali:wght@400;600&amp;family=Patrick+Hand&amp;family=Playpen+Sans:wght@100..800&amp;family=Shantell+Sans:wght@300..800&amp;family=Short+Stack&amp;family=Sniglet:wght@400;800&amp;display=swap">
-<link rel="stylesheet" href="css/style.css?v=22">
+<link rel="stylesheet" href="css/style.css?v=23">
 <link rel="stylesheet" href="winter/winter.css">
 <script>try{const r=document.documentElement,g=k=>JSON.parse(localStorage.getItem('copper.'+k)),a=g('accent'),t=g('theme')||'copper',f=g('font');r.dataset.theme=t;if(a)r.style.setProperty('--accent',a);if(f)r.style.setProperty('--font-main',f)}catch(e){}</script>
 </head>
@@ -25,7 +25,6 @@
 
 <canvas id="wall"></canvas>
 <div id="streak" title="your streak"></div>
-<div id="ping" title="proxy latency" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false"><i></i><b>…</b></div>
 <div id="pingpop" class="ping-pop" hidden></div>
 <svg id="i-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4l8 7.2"/><path d="M6.2 10.4V20h11.6v-9.6"/><path d="M10 20v-4.6h4V20"/></symbol>
@@ -39,7 +38,7 @@
 </svg>
 <nav class="dock" id="dock" aria-label="Pages">
   <div class="dk-left">
-    <button class="dk-brand" id="open-home" title="Home">copper</button>
+    <div id="ping" title="proxy latency" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false"><span class="ping-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>…</b></div>
     <button class="dk-txt" id="open-notes">notes</button>
     <a class="dk-txt dk-ico" href="https://discord.gg/nKkb22UErs" target="_blank" rel="noopener noreferrer" title="Join the Copper Discord" aria-label="Join the Copper Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-discord"></use></svg></a>
     <button class="dk-txt" id="back" hidden></button>
@@ -221,7 +220,7 @@
 <script src="js/config.js?v=2"></script>
 <script src="js/config.local.js"></script>
 <script src="js/overrides.js"></script>
-<script src="js/workerPool.js?v=1"></script>
+<script src="js/workerPool.js?v=2"></script>
 <script src="js/app.js?v=11"></script>
 <script src="js/omnibox.js?v=1"></script>
 <script src="js/faultCodes.js?v=1"></script>

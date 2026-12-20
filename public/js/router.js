@@ -80,17 +80,9 @@ mo.observe($('#st'), { attributes: true, attributeFilter: ['open'] });
 /* the dock is one page at a time: clear the rest before a button opens its own page */
 $('#dock').addEventListener('click', e => {
   if (e.keepPage) return; /* the chat opens settings over itself, so it must stay open */
-  const b = e.target.closest('.dk, #open-home');
+  const b = e.target.closest('.dk');
   if (!b) return;
   e.preventDefault();
-  if (b.id === 'open-home') {
-    secEls().forEach(el => el.classList.remove('on'));
-    if ($('#st').open) $('#st').close();
-    if (document.body.classList.contains('viewing')) goHome();
-    setPath(HOME, true);
-    paintDock(HOME);
-    return;
-  }
   secEls().forEach(el => el.classList.remove('on'));
 }, true);
 

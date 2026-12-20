@@ -32,9 +32,9 @@ is an unrelated site, so neither is listed.
 
 ## jsDelivr (single-file SVG)
 
-- https://cdn.jsdelivr.net/gh/copperon/assets@v1.1.3/index.svg?h=bo1Q7U3tAM
-- https://fastly.jsdelivr.net/gh/copperon/assets@v1.1.3/index.svg?h=bo1Q7U3tAM
-- https://originfastly.jsdelivr.net/gh/copperon/assets@v1.1.3/index.svg?h=bo1Q7U3tAM
+- https://cdn.jsdelivr.net/gh/copperon/assets@v1.1.4/index.svg?h=LXNrs2OHEp
+- https://fastly.jsdelivr.net/gh/copperon/assets@v1.1.4/index.svg?h=LXNrs2OHEp
+- https://originfastly.jsdelivr.net/gh/copperon/assets@v1.1.4/index.svg?h=LXNrs2OHEp
 
 The old `copper.svg` links on main, latest and Fastly were purged and now
 return 404.

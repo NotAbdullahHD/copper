@@ -10,6 +10,12 @@
     try { return typeof isUrl === 'function' ? isUrl(v) : /^https?:\/\//i.test(v) || /^(localhost|[\w-]+(\.[\w-]+)+)(:\d+)?(\/.*)?$/i.test(v); }
     catch { return /^https?:\/\//i.test(v); }
   };
+  /* Static hosts serve the page, not the API. Ask the active Lite worker when one is set;
+     relative paths only work on the local Node server. */
+  const apiUrl = path => {
+    const base = String(window.COPPER_LITE || '').replace(/\/+$/, '');
+    return base ? base + path : path;
+  };
   const submitForm = () => {
     if (typeof form.requestSubmit === 'function') form.requestSubmit();
     else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
@@ -72,7 +78,7 @@
     const ctl = new AbortController(); sugCtl = ctl;
     const to = setTimeout(() => ctl.abort(), 4500);
     try {
-      const r = await fetch('/api/suggest?q=' + encodeURIComponent(query), { signal: ctl.signal, headers: { accept: 'application/json' } });
+      const r = await fetch(apiUrl('/api/suggest?q=' + encodeURIComponent(query)), { signal: ctl.signal, headers: { accept: 'application/json' } });
       clearTimeout(to);
       if (!r.ok) throw 0;
       const data = await r.json();
@@ -206,7 +212,7 @@
     const seq = ++lcSeq;
     const to = setTimeout(() => ctl.abort(), 14000);
     try {
-      const r = await fetch('/api/linkcheck?url=' + encodeURIComponent(target), { signal: ctl.signal, headers: { accept: 'application/json' } });
+      const r = await fetch(apiUrl('/api/linkcheck?url=' + encodeURIComponent(target)), { signal: ctl.signal, headers: { accept: 'application/json' } });
       clearTimeout(to);
       if (lcCtl === ctl) lcCtl = null;
       if (seq !== lcSeq || lcUrl !== target) return;
